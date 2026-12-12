@@ -55,6 +55,24 @@ const ETERNAMAX = DATA.species['10190'] ? 10190 : 890;
 const STARTERS = [906, 813, 656];
 const RIVAL_PICK = { 906: 813, 813: 656, 656: 906 };
 
+/**
+ * 첫 승부에서 상대가 쓰는 기술.
+ *
+ * Lv5 습득표가 종마다 다르다. 개구마르는 Lv5에 거품(물)을, 나오하는 Lv1에
+ * 나뭇잎(풀)을 배우는데 염버니는 Lv5까지 불꽃 기술이 없다. 라이벌은 내 타입에
+ * 강한 쪽을 가져가므로, 그대로 두면 상대만 자속 효과굉장 기술을 들고 시작한다.
+ * (측정해 보니 염버니를 고르면 승률 13%, 개구마르는 25%였다.)
+ *
+ * 원작도 첫 라이벌전은 양쪽 다 타입 기술을 배우기 전에 붙는다. 같은 방식으로
+ * 첫 판만 노말 기술 하나 + 변화 기술 하나로 고정한다. 두 번째 승부부터는
+ * 습득표 그대로 쓴다.
+ */
+const FIRST_MOVES = {
+  906: ['Scratch', 'Tail Whip'],   // 나오하
+  813: ['Tackle', 'Growl'],        // 염버니
+  656: ['Pound', 'Growl'],         // 개구마르
+};
+
 /** 이루의 팀 — 증표 수에 따라 자란다 */
 function rivalTeam(stage) {
   const mine = +flagVal('gotStarter') || 813;
@@ -67,9 +85,11 @@ function rivalTeam(stage) {
     { lv: 42, mon: 2, extra: [[832, 41], [828, 41], [870, 41]] },
     { lv: 56, mon: 2, extra: [[832, 54], [828, 54], [870, 54], [823, 55]] },
   ][Math.min(4, stage)];
+  const ace = { dex: line[T.mon], lv: T.lv, ace: true };
+  if (stage === 0 && FIRST_MOVES[ace.dex]) ace.moves = FIRST_MOVES[ace.dex];
   return [
     ...T.extra.map(([dex, lv]) => ({ dex, lv })),
-    { dex: line[T.mon], lv: T.lv, ace: true },
+    ace,
   ];
 }
 

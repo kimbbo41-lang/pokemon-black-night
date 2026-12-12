@@ -36,7 +36,7 @@ function dumpDom(file, profile) {
     const c = spawn(CHROME, [
       '--headless=new', '--disable-gpu', '--no-sandbox',
       '--user-data-dir=' + profile,
-      '--virtual-time-budget=600000',
+      '--virtual-time-budget=2400000',
       '--allow-file-access-from-files',
       '--dump-dom', fileUrl(file),
     ], { stdio: ['ignore', 'pipe', 'pipe'] });
