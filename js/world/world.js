@@ -1,0 +1,637 @@
+/* ─────────────────────────────────────────────────────────────────────
+   필드 — 타일 맵, 이동, 야생 조우, 워프, 말 걸기
+
+   맵은 문자 격자로 쓴다 (js/world/maps.js). 통행 여부와 조우 여부는 타일이,
+   대화·이벤트는 맵의 npcs / warps / events 목록이 담당한다.
+   ───────────────────────────────────────────────────────────────────── */
+'use strict';
+
+const TILE = 36;              // 타일 한 변 (픽셀)
+const VIEW_W = 22, VIEW_H = 14;
+const WALK_MS = 135;          // 한 칸 걷는 시간
+const RUN_MS = 82;            // 달릴 때 (Shift)
+const TURN_MS = 68;           // 제자리에서 방향만 바꾸는 시간
+
+/* ===== 타일 정의 ===== */
+const TILES = {
+  '.': { pass: true, art: 'grass' },
+  ',': { pass: true, art: 'tall', encounter: true },
+  '=': { pass: true, art: 'path' },
+  'f': { pass: true, art: 'flower' },
+  '#': { pass: false, art: 'tree' },
+  'R': { pass: false, art: 'rock' },
+  '~': { pass: false, art: 'water' },
+  'W': { pass: false, art: 'wall' },
+  'B': { pass: false, art: 'build' },
+  'D': { pass: true, art: 'door' },
+  'F': { pass: true, art: 'floor' },
+  'M': { pass: true, art: 'mat' },
+  'c': { pass: false, art: 'counter' },
+  'T': { pass: false, art: 'table' },
+  'S': { pass: false, art: 'sign' },
+  'b': { pass: false, art: 'bed' },
+  'P': { pass: false, art: 'pc' },
+  'L': { pass: true, art: 'ledge', ledge: true },
+};
+
+function tileAt(map, x, y) {
+  if (y < 0 || y >= map.tiles.length) return null;
+  const row = map.tiles[y];
+  if (x < 0 || x >= row.length) return null;
+  return TILES[row[x]] || null;
+}
+
+/* ===== 필드 상태 ===== */
+const W = {
+  canvas: null,
+  ctx: null,
+  map: null,
+  // 플레이어 위치는 G.x / G.y (타일 단위). 이동 중에는 보간값을 쓴다.
+  moving: null,       // {fromX,fromY,toX,toY,t0}
+  stepCount: 0,       // 조우 판정용 걸음 수
+  frame: 0,
+  busy: false,        // 이벤트 진행 중 입력 차단
+  raf: null,
+  held: {},           // 눌려 있는 방향
+  order: [],          // 눌린 순서 (마지막에 누른 방향을 우선한다)
+  run: false,         // Shift 를 누르고 있으면 달린다
+  turning: null,      // 제자리에서 도는 중
+  bump: 0,            // 벽에 부딪힌 연출
+  lastTime: 0,
+};
+
+const DIR_DELTA = {
+  up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0],
+};
+
+/* ===== 진입 ===== */
+
+function enterMap(id, x, y, dir) {
+  const map = MAPS[id];
+  if (!map) throw new Error('없는 맵: ' + id);
+  G.map = id;
+  if (x != null) G.x = x;
+  if (y != null) G.y = y;
+  if (dir) G.dir = dir;
+  W.map = map;
+  W.moving = null;
+  W.stepCount = 0;
+  if (map.onEnter) map.onEnter();
+  drawWorld();
+}
+
+function startWorld() {
+  W.canvas = document.getElementById('world-canvas');
+  W.ctx = W.canvas.getContext('2d');
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  W.canvas.width = VIEW_W * TILE * dpr;
+  W.canvas.height = VIEW_H * TILE * dpr;
+  W.canvas.style.width = (VIEW_W * TILE) + 'px';
+  W.canvas.style.height = (VIEW_H * TILE) + 'px';
+  W.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  W.ctx.imageSmoothingEnabled = false;
+
+  pushInput(worldInput);
+  window.addEventListener('keyup', (e) => {
+    const k = keyKind(e);
+    if (k && DIR_DELTA[k]) releaseDir(k);
+    if (e.key === 'Shift') W.run = false;
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Shift') W.run = true;
+  });
+  // 창에서 포커스가 빠지면 눌린 키가 그대로 남지 않도록
+  window.addEventListener('blur', () => { W.held = {}; W.order = []; W.run = false; });
+
+  if (!W.raf) W.raf = requestAnimationFrame(worldLoop);
+}
+
+/* ===== 입력 ===== */
+
+function worldInput(kind, e) {
+  if (currentScreen() !== 'world') return false;
+  if (W.busy) return;
+  if (DIR_DELTA[kind]) {
+    if (!W.held[kind]) {
+      W.held[kind] = true;
+      W.order = W.order.filter(d => d !== kind);
+      W.order.push(kind);          // 마지막에 누른 방향이 우선
+    }
+    return;
+  }
+  if (kind === 'confirm') { interact(); return; }
+  if (kind === 'cancel') { openMainMenu(); return; }
+}
+
+function releaseDir(kind) {
+  delete W.held[kind];
+  W.order = W.order.filter(d => d !== kind);
+}
+
+/** 지금 가야 할 방향 — 가장 나중에 누른 것 */
+function heldDir() {
+  for (let i = W.order.length - 1; i >= 0; i--) {
+    if (W.held[W.order[i]]) return W.order[i];
+  }
+  return null;
+}
+
+/* ===== 루프 ===== */
+
+function worldLoop(now) {
+  W.raf = requestAnimationFrame(worldLoop);
+  if (currentScreen() !== 'world') return;
+  W.frame++;
+
+  if (W.moving) {
+    if (now - W.moving.t0 >= W.moving.dur) {
+      const mv = W.moving;
+      W.moving = null;
+      G.x = mv.toX; G.y = mv.toY;
+      onStepDone();
+    }
+  } else if (W.turning) {
+    if (now - W.turning.t0 >= TURN_MS) {
+      W.turning = null;
+      const d = heldDir();
+      if (d && !W.busy) tryWalk(d);     // 돌고 나서도 누르고 있으면 그대로 출발
+    }
+  } else if (!W.busy) {
+    const dir = heldDir();
+    if (dir) tryWalk(dir);
+  }
+  if (W.bump > 0) W.bump--;
+  drawWorld(now);
+}
+
+/* ===== 이동 ===== */
+
+function tryWalk(dir) {
+  if (W.moving || W.turning || W.busy) return;
+
+  // 다른 쪽을 보고 있었다면 먼저 몸을 돌린다.
+  // 짧게 누르면 방향만 바뀌고, 계속 누르고 있으면 돌자마자 걷는다.
+  if (G.dir !== dir) {
+    G.dir = dir;
+    W.turning = { t0: performance.now() };
+    return;
+  }
+
+  const [dx, dy] = DIR_DELTA[dir];
+  const nx = G.x + dx, ny = G.y + dy;
+  const t = tileAt(W.map, nx, ny);
+  if (!t || !t.pass || npcAt(W.map, nx, ny)) {
+    if (!W.bump) W.bump = 8;        // 벽에 부딪히는 느낌
+    return;
+  }
+
+  W.moving = {
+    fromX: G.x, fromY: G.y, toX: nx, toY: ny,
+    t0: performance.now(),
+    dur: W.run ? RUN_MS : WALK_MS,
+  };
+}
+
+async function onStepDone() {
+  // 워프
+  const wp = (W.map.warps || []).find(w => w.x === G.x && w.y === G.y);
+  if (wp) {
+    await doWarp(wp);
+    return;
+  }
+  // 이벤트 타일
+  const ev = (W.map.events || []).find(e => e.x === G.x && e.y === G.y && !e.done);
+  if (ev && (!ev.when || ev.when())) {
+    W.busy = true;
+    await runEvent(ev);
+    W.busy = false;
+    return;
+  }
+  // 조우
+  const t = tileAt(W.map, G.x, G.y);
+  if (t && t.encounter) {
+    W.stepCount++;
+    const rate = W.map.encounterRate != null ? W.map.encounterRate : 0.14;
+    if (Math.random() < rate) {
+      await doWildEncounter();
+    }
+  }
+}
+
+async function doWarp(wp) {
+  W.busy = true;
+  W.held = {};
+  await fadeOut();
+  enterMap(wp.to, wp.tx, wp.ty, wp.dir || G.dir);
+  await fadeIn();
+  W.busy = false;
+}
+
+/* ===== 야생 조우 ===== */
+
+function pickEncounter(map) {
+  const list = map.encounters || [];
+  if (!list.length) return null;
+  const total = list.reduce((s, e) => s + (e.w || 1), 0);
+  let r = Math.random() * total;
+  for (const e of list) {
+    r -= (e.w || 1);
+    if (r <= 0) return e;
+  }
+  return list[list.length - 1];
+}
+
+async function doWildEncounter() {
+  const e = pickEncounter(W.map);
+  if (!e) return;
+  if (!partyAlive().length) return;
+
+  const lv = Array.isArray(e.lv)
+    ? e.lv[0] + Math.floor(Math.random() * (e.lv[1] - e.lv[0] + 1))
+    : e.lv;
+
+  W.busy = true;
+  W.held = {};
+  await fadeOut(260);
+  const result = await startWildBattle(e.dex, lv);
+  await afterBattle(result);
+  W.busy = false;
+}
+
+/** 전투가 끝난 뒤 필드로 돌아오는 공통 처리 */
+async function afterBattle(result) {
+  if (result === 'lose') {
+    await whiteOut();
+    return;
+  }
+  showScreen('world');
+  await fadeIn(260);
+  drawWorld();
+}
+
+/** 전멸 → 마지막 회복 장소로 */
+async function whiteOut() {
+  showScreen('world');
+  await fadeIn(200);
+  healParty();
+  const r = G.respawn || { map: 'home_room', x: 6, y: 6 };
+  enterMap(r.map, r.x, r.y, 'down');
+  await say('...<br>정신을 차려 보니 익숙한 곳이었다.<br>포켓몬들은 모두 회복되어 있다.');
+  saveGame();
+}
+
+/* ===== 말 걸기 / 조사 ===== */
+
+function npcAt(map, x, y) {
+  return (map.npcs || []).find(n => n.x === x && n.y === y && (!n.when || n.when()));
+}
+
+async function interact() {
+  if (W.busy) return;
+  const [dx, dy] = DIR_DELTA[G.dir];
+  const tx = G.x + dx, ty = G.y + dy;
+
+  const npc = npcAt(W.map, tx, ty);
+  if (npc) {
+    W.busy = true;
+    // 말을 걸면 플레이어를 바라본다
+    npc.face = oppositeDir(G.dir);
+    drawWorld();
+    await runNpc(npc);
+    W.busy = false;
+    return;
+  }
+
+  // 표지판 등 조사 가능한 타일
+  const sign = (W.map.signs || []).find(s => s.x === tx && s.y === ty);
+  if (sign) {
+    W.busy = true;
+    await sayAll(sign.text);
+    W.busy = false;
+    return;
+  }
+
+  // 바닥 아이템
+  const item = (W.map.items || []).find(i => i.x === tx && i.y === ty && !flag(i.flag));
+  if (item) {
+    W.busy = true;
+    setFlag(item.flag);
+    bagAdd(item.id, item.n || 1);
+    const it = FIELD_ITEMS[item.id];
+    sfx('heal');
+    await say(`${G.playerName}은(는) <b>${it.ko}</b>${item.n > 1 ? ` ${item.n}개` : ''}을(를) 주웠다!`);
+    saveGame();
+    W.busy = false;
+    drawWorld();
+  }
+}
+
+function oppositeDir(d) {
+  return { up: 'down', down: 'up', left: 'right', right: 'left' }[d] || 'down';
+}
+
+/* ===== 렌더 ===== */
+
+function cameraOf(now) {
+  // 이동 중이면 부드럽게 따라간다
+  let px = G.x, py = G.y;
+  if (W.moving) {
+    const p = Math.min(1, ((now || performance.now()) - W.moving.t0) / W.moving.dur);
+    px = W.moving.fromX + (W.moving.toX - W.moving.fromX) * p;
+    py = W.moving.fromY + (W.moving.toY - W.moving.fromY) * p;
+  }
+  const mapW = W.map.tiles[0].length, mapH = W.map.tiles.length;
+  let cx = px - (VIEW_W - 1) / 2;
+  let cy = py - (VIEW_H - 1) / 2;
+  if (mapW <= VIEW_W) cx = (mapW - VIEW_W) / 2;
+  else cx = Math.max(0, Math.min(mapW - VIEW_W, cx));
+  if (mapH <= VIEW_H) cy = (mapH - VIEW_H) / 2;
+  else cy = Math.max(0, Math.min(mapH - VIEW_H, cy));
+  return { cx, cy, px, py };
+}
+
+function drawWorld(now) {
+  if (!W.ctx || !W.map) return;
+  const ctx = W.ctx;
+  const { cx, cy, px, py } = cameraOf(now);
+
+  ctx.fillStyle = W.map.indoor ? '#2a2420' : '#16343f';
+  ctx.fillRect(0, 0, VIEW_W * TILE, VIEW_H * TILE);
+
+  const x0 = Math.floor(cx) - 1, y0 = Math.floor(cy) - 1;
+  for (let ty = y0; ty < y0 + VIEW_H + 3; ty++) {
+    for (let tx = x0; tx < x0 + VIEW_W + 3; tx++) {
+      const sx = (tx - cx) * TILE, sy = (ty - cy) * TILE;
+      drawTile(ctx, W.map, tx, ty, sx, sy);
+    }
+  }
+
+  // NPC
+  for (const n of (W.map.npcs || [])) {
+    if (n.when && !n.when()) continue;
+    drawChar(ctx, (n.x - cx) * TILE, (n.y - cy) * TILE,
+      n.face || n.dir || 'down', n.char || 'villager', { frame: W.frame });
+  }
+
+  // 바닥 아이템
+  for (const it of (W.map.items || [])) {
+    if (flag(it.flag)) continue;
+    drawBall(ctx, (it.x - cx) * TILE, (it.y - cy) * TILE);
+  }
+
+  // 플레이어
+  let shake = 0;
+  if (W.bump > 0) shake = Math.sin(W.bump * 1.6) * 1.6;   // 벽에 부딪힌 흔들림
+  drawChar(ctx, (px - cx) * TILE + shake, (py - cy) * TILE,
+    G.dir, G.look || 'player', { walking: !!W.moving, frame: W.frame });
+
+  // 맵 이름
+  if (W.map.name) {
+    ctx.save();
+    ctx.font = 'bold 13px "Malgun Gothic", sans-serif';
+    const t = W.map.name;
+    const w = ctx.measureText(t).width + 18;
+    ctx.fillStyle = 'rgba(13,27,42,.82)';
+    roundRect(ctx, 8, 8, w, 26, 7);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,203,5,.55)';
+    ctx.lineWidth = 1;
+    roundRect(ctx, 8, 8, w, 26, 7);
+    ctx.stroke();
+    ctx.fillStyle = '#ffcb05';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(t, 17, 22);
+    ctx.restore();
+  }
+}
+
+/** 좌표로부터 고정된 난수 (같은 타일은 늘 같은 모양) */
+function tileRnd(x, y, salt) {
+  let h = (x * 73856093) ^ (y * 19349663) ^ ((salt || 0) * 83492791);
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function drawTile(ctx, map, tx, ty, sx, sy) {
+  const t = tileAt(map, tx, ty);
+  const art = t ? t.art : (map.indoor ? null : 'void');
+  const r = tileRnd(tx, ty, 1);
+  // 소품(바위·표지판 등) 아래 깔리는 바닥. 실내에서 잔디가 보이면 안 된다.
+  const ground = map.indoor ? ((tx + ty) % 2 ? '#c6a883' : '#bb9e79') : '#56974c';
+
+  switch (art) {
+    case 'grass':
+      ctx.fillStyle = r < .5 ? '#4f8f46' : '#56974c';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      if (r > .8) {
+        ctx.fillStyle = '#5fa554';
+        ctx.fillRect(sx + 6 + r * 14, sy + 8 + r * 12, 4, 3);
+      }
+      break;
+    case 'tall':
+      ctx.fillStyle = '#3f7a3a';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#2f6630';
+      for (let i = 0; i < 5; i++) {
+        const bx = sx + 3 + i * 7, by = sy + TILE - 4;
+        const h = 9 + tileRnd(tx, ty, i) * 7;
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.quadraticCurveTo(bx + 2, by - h, bx + 5, by - h * .6);
+        ctx.quadraticCurveTo(bx + 3, by - h * .3, bx + 4, by);
+        ctx.fill();
+      }
+      break;
+    case 'path':
+      ctx.fillStyle = '#c8ad7e';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = 'rgba(160,133,92,.5)';
+      if (r > .6) ctx.fillRect(sx + 5 + r * 18, sy + 6 + r * 20, 3, 3);
+      break;
+    case 'flower':
+      ctx.fillStyle = ground;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      const fc = ['#f2d14c', '#ef7fa8', '#f0f0f0'][Math.floor(r * 3)];
+      ctx.fillStyle = fc;
+      for (const [ox, oy] of [[0, -4], [4, 0], [0, 4], [-4, 0]]) {
+        ctx.beginPath();
+        ctx.arc(sx + TILE / 2 + ox, sy + TILE / 2 + oy, 3.2, 0, 7);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#e8a33c';
+      ctx.beginPath(); ctx.arc(sx + TILE / 2, sy + TILE / 2, 2.4, 0, 7); ctx.fill();
+      break;
+    case 'tree':
+      ctx.fillStyle = ground;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#6b4423';
+      ctx.fillRect(sx + TILE / 2 - 3, sy + TILE - 12, 6, 11);
+      const g = ctx.createRadialGradient(sx + TILE / 2 - 4, sy + 10, 2, sx + TILE / 2, sy + 14, 17);
+      g.addColorStop(0, '#4e9b48'); g.addColorStop(1, '#27602c');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(sx + TILE / 2, sy + 15, 15, 0, 7); ctx.fill();
+      break;
+    case 'rock':
+      ctx.fillStyle = ground;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#8d8575';
+      ctx.beginPath();
+      ctx.moveTo(sx + 5, sy + TILE - 4);
+      ctx.lineTo(sx + 10, sy + 9);
+      ctx.lineTo(sx + 24, sy + 7);
+      ctx.lineTo(sx + TILE - 4, sy + TILE - 4);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.18)';
+      ctx.beginPath();
+      ctx.moveTo(sx + 11, sy + 10); ctx.lineTo(sx + 23, sy + 8); ctx.lineTo(sx + 18, sy + 18);
+      ctx.closePath(); ctx.fill();
+      break;
+    case 'water': {
+      const t2 = (W.frame * .05) + tx * .6 + ty * .4;
+      ctx.fillStyle = '#2f6fa8';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.strokeStyle = 'rgba(190,230,255,.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 2; i++) {
+        const yy = sy + 10 + i * 14 + Math.sin(t2 + i) * 2;
+        ctx.moveTo(sx + 4, yy);
+        ctx.quadraticCurveTo(sx + TILE / 2, yy + 3, sx + TILE - 4, yy);
+      }
+      ctx.stroke();
+      break;
+    }
+    case 'wall':
+      ctx.fillStyle = '#6d5a4a';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.strokeStyle = 'rgba(0,0,0,.25)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(sx + .5, sy + .5, TILE - 1, TILE - 1);
+      break;
+    case 'build': {
+      ctx.fillStyle = '#9c5c4e';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = 'rgba(0,0,0,.18)';
+      ctx.fillRect(sx, sy + TILE - 6, TILE, 6);
+      if (r > .55) {
+        ctx.fillStyle = '#bcd7e8';
+        ctx.fillRect(sx + 8, sy + 8, TILE - 16, TILE - 18);
+        ctx.strokeStyle = 'rgba(0,0,0,.3)';
+        ctx.strokeRect(sx + 8.5, sy + 8.5, TILE - 17, TILE - 19);
+      }
+      break;
+    }
+    case 'door':
+      ctx.fillStyle = map.indoor ? '#5a4a3a' : '#9c5c4e';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#4a3326';
+      ctx.fillRect(sx + 7, sy + 5, TILE - 14, TILE - 5);
+      ctx.fillStyle = '#e8c86a';
+      ctx.beginPath(); ctx.arc(sx + TILE - 12, sy + TILE / 2 + 2, 2, 0, 7); ctx.fill();
+      break;
+    case 'floor':
+      ctx.fillStyle = (tx + ty) % 2 ? '#c6a883' : '#bb9e79';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      break;
+    case 'mat':
+      ctx.fillStyle = '#b5593f';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = 'rgba(255,255,255,.2)';
+      ctx.fillRect(sx + 4, sy + 4, TILE - 8, TILE - 8);
+      break;
+    case 'counter':
+      ctx.fillStyle = '#d9c7a8';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#8c6f4e';
+      ctx.fillRect(sx, sy + TILE - 10, TILE, 10);
+      break;
+    case 'table':
+      ctx.fillStyle = (tx + ty) % 2 ? '#c6a883' : '#bb9e79';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#8c6f4e';
+      roundRect(ctx, sx + 3, sy + 5, TILE - 6, TILE - 10, 5); ctx.fill();
+      break;
+    case 'bed':
+      ctx.fillStyle = (tx + ty) % 2 ? '#c6a883' : '#bb9e79';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#d8dde8';
+      roundRect(ctx, sx + 2, sy + 2, TILE - 4, TILE - 4, 6); ctx.fill();
+      ctx.fillStyle = '#6f8fd0';
+      roundRect(ctx, sx + 2, sy + TILE * .45, TILE - 4, TILE * .5, 5); ctx.fill();
+      break;
+    case 'pc':
+      ctx.fillStyle = (tx + ty) % 2 ? '#c6a883' : '#bb9e79';
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#44506a';
+      roundRect(ctx, sx + 5, sy + 6, TILE - 10, TILE - 14, 3); ctx.fill();
+      ctx.fillStyle = '#7fe0c0';
+      ctx.fillRect(sx + 8, sy + 9, TILE - 16, TILE - 22);
+      break;
+    case 'sign':
+      ctx.fillStyle = ground;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#7a5433';
+      ctx.fillRect(sx + TILE / 2 - 2, sy + 16, 4, TILE - 18);
+      ctx.fillStyle = '#b98b53';
+      roundRect(ctx, sx + 5, sy + 6, TILE - 10, 14, 3); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillRect(sx + 9, sy + 10, TILE - 18, 2);
+      ctx.fillRect(sx + 9, sy + 14, TILE - 22, 2);
+      break;
+    case 'ledge':
+      ctx.fillStyle = ground;
+      ctx.fillRect(sx, sy, TILE, TILE);
+      ctx.fillStyle = '#9c8257';
+      ctx.fillRect(sx, sy + TILE - 12, TILE, 12);
+      ctx.fillStyle = 'rgba(0,0,0,.2)';
+      ctx.fillRect(sx, sy + TILE - 4, TILE, 4);
+      break;
+    default:
+      ctx.fillStyle = map.indoor ? '#1d1916' : '#14303a';
+      ctx.fillRect(sx, sy, TILE, TILE);
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/* 인물 그리기는 js/world/chars.js 의 drawChar 가 맡는다. */
+
+/** 바닥에 놓인 아이템 볼 */
+function drawBall(ctx, sx, sy) {
+  const cx = sx + TILE / 2, cy = sy + TILE / 2 + Math.sin(W.frame / 18) * 1.5;
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  ctx.beginPath(); ctx.ellipse(cx, sy + TILE - 6, 8, 3, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e8403a';
+  ctx.beginPath(); ctx.arc(cx, cy, 8, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = '#f4f4f4';
+  ctx.beginPath(); ctx.arc(cx, cy, 8, 0, Math.PI); ctx.fill();
+  ctx.fillStyle = '#2a2a33';
+  ctx.fillRect(cx - 8, cy - 1.2, 16, 2.4);
+  ctx.beginPath(); ctx.arc(cx, cy, 2.8, 0, 7); ctx.fill();
+  ctx.fillStyle = '#f4f4f4';
+  ctx.beginPath(); ctx.arc(cx, cy, 1.4, 0, 7); ctx.fill();
+}
+
+/* ===== 화면 전환 효과 ===== */
+
+function fade(to, ms) {
+  const el = document.getElementById('fade');
+  el.style.transition = `opacity ${ms || 300}ms`;
+  el.style.opacity = to;
+  el.classList.remove('hidden');
+  return sleep(ms || 300);
+}
+
+async function fadeOut(ms) { await fade(1, ms); }
+async function fadeIn(ms) {
+  await fade(0, ms);
+  document.getElementById('fade').classList.add('hidden');
+}

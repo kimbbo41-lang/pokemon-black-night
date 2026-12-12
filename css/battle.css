@@ -1,0 +1,123 @@
+/* ─────────────────────────────────────────────────────────────
+   배틀 화면 스타일 — pokemon-battle-factory 에서 그대로 이식.
+   원본: C:/kbg/pokemon-battle-factory/index.html <style>
+   ───────────────────────────────────────────────────────────── */
+  :root{
+    --bg:#0d1b2a; --panel:#16263a; --line:#33506e; --accent:#ffcb05; --accent2:#3c5aa6;
+    --hp-green:#5fcf60; --hp-yellow:#f6c445; --hp-red:#e74c3c; --text:#eaf2ff;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:"Trebuchet MS","Malgun Gothic","Segoe UI",sans-serif;
+    background:radial-gradient(circle at 50% -10%, #22415f, #0a1420 65%);
+    color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px;}
+  #app{width:100%;max-width:940px;background:var(--panel);border:3px solid var(--line);
+    border-radius:14px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.55);}
+  .header{background:linear-gradient(90deg,#3c5aa6,#ffcb05);padding:11px 18px;display:flex;
+    align-items:center;justify-content:space-between;color:#0d1b2a;font-weight:bold;}
+  .header h1{margin:0;font-size:19px;letter-spacing:.5px;}
+  .pill{background:#0d1b2a;color:#ffcb05;padding:4px 12px;border-radius:20px;font-size:13px;}
+  .screen{padding:18px;}
+  img.sprite{image-rendering:pixelated;image-rendering:crisp-edges;}
+  button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;padding:9px 13px;
+    font-weight:bold;transition:transform .08s,filter .15s;}
+  button:hover:not(:disabled){filter:brightness(1.13);transform:translateY(-1px);}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-primary{background:var(--accent);color:#0d1b2a;font-size:16px;}
+  .btn-ghost{background:#2a3d54;color:var(--text);border:1px solid var(--line);}
+  .hidden{display:none !important;}
+  .center{text-align:center;}
+
+  .title-wrap{text-align:center;padding:34px 20px;}
+  .title-wrap h2{font-size:32px;margin:0 0 4px;color:var(--accent);text-shadow:2px 2px 0 #3c5aa6;}
+  .title-wrap p{opacity:.85;line-height:1.65;}
+  .pokeball{width:84px;height:84px;border-radius:50%;margin:18px auto;
+    background:linear-gradient(#e74c3c 0 50%,#fff 50% 100%);border:5px solid #111;position:relative;animation:spin 3s linear infinite;}
+  .pokeball::after{content:"";position:absolute;top:50%;left:50%;width:24px;height:24px;transform:translate(-50%,-50%);
+    background:#fff;border:5px solid #111;border-radius:50%;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .loading{text-align:center;padding:40px;opacity:.7;}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;}
+  .card{background:#1f344f;border:2px solid var(--line);border-radius:12px;padding:10px;
+    text-align:center;cursor:pointer;position:relative;transition:.15s;}
+  .card:hover{border-color:var(--accent);}
+  .card.selected{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,203,5,.4);background:#294767;}
+  .card .num{position:absolute;top:5px;left:7px;font-size:10px;opacity:.55;}
+  .card img{width:80px;height:80px;}
+  .card .nm{font-weight:bold;margin-top:2px;font-size:15px;}
+  .types{display:flex;gap:4px;justify-content:center;margin-top:5px;flex-wrap:wrap;}
+  .tb{font-size:10px;padding:2px 7px;border-radius:9px;color:#fff;font-weight:bold;text-shadow:0 1px 1px rgba(0,0,0,.4);}
+  .movelist{font-size:11px;opacity:.85;margin-top:6px;line-height:1.5;text-align:left;padding:0 4px;}
+  .nat{font-size:10px;opacity:.6;margin-top:3px;}
+
+  .battlefield{background:linear-gradient(#8fd3ef 0 55%,#79c47a 55% 100%);border-radius:12px;padding:14px;
+    position:relative;min-height:250px;margin-bottom:12px;border:2px solid var(--line);overflow:hidden;}
+  .weather-tag{position:absolute;top:6px;left:50%;transform:translateX(-50%);font-size:12px;
+    background:rgba(0,0,0,.35);color:#fff;padding:2px 12px;border-radius:12px;}
+  .enemy-row{display:flex;justify-content:flex-end;align-items:flex-start;gap:10px;}
+  .player-row{display:flex;justify-content:flex-start;align-items:flex-end;gap:10px;margin-top:6px;}
+  .info-box{background:rgba(255,255,255,.94);color:#122;border:2px solid #333;border-radius:10px;padding:7px 11px;min-width:220px;}
+  .info-box .nm{font-weight:bold;display:flex;justify-content:space-between;font-size:14px;align-items:center;gap:6px;}
+  .hpbar{height:9px;background:#666;border-radius:6px;overflow:hidden;margin-top:5px;}
+  .hpbar>div{height:100%;width:100%;background:var(--hp-green);transition:width .45s,background .45s;}
+  .hp-text{font-size:11px;text-align:right;margin-top:2px;}
+  .balls{font-size:12px;letter-spacing:2px;margin-top:1px;}
+  .stat-badge{font-size:10px;padding:1px 6px;border-radius:8px;font-weight:bold;color:#fff;}
+  .stages{font-size:10px;margin-top:2px;color:#245;min-height:12px;}
+  .enemy-sprite{width:118px;height:118px;}
+  .player-sprite{width:150px;height:150px;}
+  .player-sprite.dmax{scale:1.45;transform-origin:50% 100%;filter:drop-shadow(0 0 10px #ff2a4a) drop-shadow(0 0 4px #ff2a4a);}
+  .player-sprite.tera{filter:drop-shadow(0 0 7px #8ff) drop-shadow(0 0 2px #fff) saturate(1.4);}
+  .player-sprite.mega{filter:drop-shadow(0 0 7px #f7f);}
+  #btn-gimmick.armed{background:#ffcb05;color:#0d1b2a;box-shadow:0 0 0 3px rgba(255,203,5,.45);}
+  .msgbox{background:#0d1b2a;border:2px solid var(--line);border-radius:10px;padding:11px 14px;min-height:54px;line-height:1.5;font-size:15px;}
+  .moves{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:11px;}
+  .move-btn{color:#fff;text-align:left;display:flex;flex-direction:column;gap:2px;min-height:46px;justify-content:center;}
+  .move-btn .mt{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:14px;}
+  .move-btn small{opacity:.9;font-weight:normal;font-size:11px;}
+  .cat-ico{font-size:10px;padding:1px 5px;border-radius:6px;background:rgba(0,0,0,.3);}
+  .action-row{display:flex;gap:9px;margin-top:9px;}
+  .fainted{filter:grayscale(1) brightness(.6);opacity:.5;}
+  .switch-list{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:9px;}
+  .swap-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px;}
+  .swap-cols h3{text-align:center;margin:5px 0;}
+  .shake{animation:shake .4s;}@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+  .flash{animation:flash .3s;}@keyframes flash{50%{opacity:.25}}
+  @keyframes slideInRight{from{transform:translateX(140px);opacity:0}to{transform:translateX(0);opacity:1}}
+  @keyframes slideInLeft{from{transform:translateX(-140px);opacity:0}to{transform:translateX(0);opacity:1}}
+  .slide-in-right{animation:slideInRight .55s ease-out}
+  .slide-in-left{animation:slideInLeft .55s ease-out}
+  @keyframes lungeP{0%,100%{transform:translate(0,0)}45%{transform:translate(46px,-24px)}}
+  @keyframes lungeE{0%,100%{transform:translate(0,0)}45%{transform:translate(-46px,24px)}}
+  .lunge-p{animation:lungeP .34s ease-in-out}
+  .lunge-e{animation:lungeE .34s ease-in-out}
+  #fx-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5;}
+  #fx-overlay{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:12px;z-index:2;}
+  .fx-flash{animation:fxflash .4s ease-out;}
+  @keyframes fxflash{0%{opacity:0}28%{opacity:.6}100%{opacity:0}}
+  .hit-spark{position:absolute;width:70px;height:70px;border-radius:50%;pointer-events:none;z-index:3;
+    background:radial-gradient(circle,#fff,rgba(255,255,255,0) 70%);animation:spark .42s ease-out forwards;}
+  @keyframes spark{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.7);opacity:0}}
+  .burst{position:absolute;width:60px;height:60px;border-radius:50%;border:4px solid #fff;pointer-events:none;z-index:3;animation:burst .45s ease-out forwards;}
+  @keyframes burst{0%{transform:scale(.2);opacity:.95}100%{transform:scale(2.3);opacity:0}}
+  .particle{position:absolute;width:11px;height:11px;border-radius:50%;pointer-events:none;z-index:3;animation:particle .5s ease-out forwards;}
+  @keyframes particle{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--dx,0),var(--dy,0));opacity:0}}
+  @keyframes screenShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-6px,4px)}40%{transform:translate(6px,-4px)}60%{transform:translate(-5px,-3px)}80%{transform:translate(5px,3px)}}
+  .screen-shake{animation:screenShake .4s;}
+  #btn-mute:hover{filter:brightness(1.2);}
+  .footer-note{font-size:11px;opacity:.5;text-align:center;padding:7px;}
+  .filter-row{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;}
+  select,input{font-family:inherit;padding:6px 8px;border-radius:7px;border:1px solid var(--line);background:#0d1b2a;color:var(--text);}
+  @media (max-width:560px){
+    body{padding:6px;display:block;} #app{min-width:0;max-width:100%;} .screen{padding:10px;}
+    .header{flex-wrap:wrap;gap:6px;padding:9px 12px;}
+    .info-box{min-width:0;flex:1 1 auto;max-width:72%;}
+    .grid>*,.moves>*,.switch-list>*,.action-row>*{min-width:0;}
+    .move-btn small,.movelist,.nat{overflow-wrap:anywhere;}
+    .title-wrap{padding:22px 8px;} .title-wrap h2{font-size:26px;}
+    .header h1{font-size:15px;} .pill{font-size:11px;padding:3px 8px;}
+    .grid{grid-template-columns:repeat(2,1fr);} .switch-list{grid-template-columns:repeat(2,1fr);}
+    .action-row{flex-wrap:wrap;} .action-row button{flex:1 1 45% !important;font-size:13px;padding:8px 6px;}
+    .swap-cols{grid-template-columns:1fr;}
+    .player-sprite{width:110px;height:110px;} .enemy-sprite{width:90px;height:90px;}
+  }

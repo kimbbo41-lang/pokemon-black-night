@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>포켓몬 — 검은 밤의 시대</title>
+<link rel="stylesheet" href="css/battle.css">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+
+<div id="app">
+  <div class="header">
+    <h1>포켓몬 — 검은 밤의 시대</h1>
+    <span class="pill" id="hdr-info">—</span>
+    <button class="btn-ghost" id="btn-mute" title="소리 켜기/끄기">🔊</button>
+  </div>
+
+  <!-- ===== 타이틀 ===== -->
+  <div class="screen" id="screen-title">
+    <div class="title-wrap">
+      <h2 class="game-title">포켓몬</h2>
+      <p class="game-sub">검은 밤의 시대</p>
+      <div class="title-buttons">
+        <button class="btn-primary hidden" id="btn-continue">이어하기</button>
+        <button class="btn-primary" id="btn-new">처음부터 시작</button>
+        <button class="btn-ghost hidden" id="btn-delete">저장 지우기</button>
+      </div>
+      <p class="save-info dim" id="save-info"></p>
+      <p class="dim keys">
+        이동 <b>방향키 / WASD</b> · 확인 <b>Z 또는 Enter</b> · 메뉴 <b>Esc</b>
+      </p>
+      <p class="dim credit" id="credit">데이터 로드 중…</p>
+    </div>
+  </div>
+
+  <!-- ===== 필드 ===== -->
+  <div class="screen hidden" id="screen-world">
+    <div class="world-wrap">
+      <canvas id="world-canvas"></canvas>
+      <div id="fade" class="hidden"></div>
+    </div>
+    <div class="world-bar">
+      <button class="btn-ghost" id="btn-menu">메뉴 (Esc)</button>
+      <button class="btn-ghost" id="btn-party">포켓몬</button>
+      <button class="btn-ghost" id="btn-bag-field">가방</button>
+      <button class="btn-ghost" id="btn-dex">도감</button>
+      <button class="btn-ghost" id="btn-save">저장</button>
+    </div>
+  </div>
+
+  <!-- ===== 배틀 (배틀 팩토리의 화면 구조를 그대로 사용) ===== -->
+  <div class="screen hidden" id="screen-battle">
+    <div class="battlefield">
+      <div id="fx-overlay"></div>
+      <canvas id="fx-canvas"></canvas>
+      <div class="weather-tag hidden" id="weather-tag"></div>
+      <div class="enemy-row">
+        <div class="info-box" id="enemy-info"></div>
+        <img class="sprite enemy-sprite" id="enemy-sprite" alt="상대 포켓몬">
+      </div>
+      <div class="player-row">
+        <img class="sprite player-sprite" id="player-sprite" alt="내 포켓몬">
+        <div class="info-box" id="player-info"></div>
+      </div>
+    </div>
+
+    <!-- 경험치 바 (어드벤처 추가) -->
+    <div id="exp-bar" class="hidden">
+      <div class="bar exp"><i style="width:0%"></i></div>
+      <span>—</span>
+    </div>
+
+    <div class="msgbox" id="msg"></div>
+
+    <div id="menu-main">
+      <div class="moves" id="moves"></div>
+      <div class="action-row">
+        <button class="btn-ghost hidden" id="btn-gimmick"></button>
+        <button class="btn-ghost" id="btn-ball">
+          포획구 <span id="ball-count">0</span>
+        </button>
+        <button class="btn-ghost" id="btn-bag">가방</button>
+        <button class="btn-ghost" id="btn-switch">교체</button>
+        <button class="btn-ghost" id="btn-run">도망</button>
+        <button class="btn-ghost" id="btn-auto">🤖 AI 자동전투: OFF</button>
+      </div>
+    </div>
+
+    <div id="menu-switch" class="hidden">
+      <p style="margin:5px 0;">교체할 포켓몬 선택:</p>
+      <div class="switch-list" id="switch-list"></div>
+      <div class="action-row">
+        <button class="btn-ghost" id="btn-switch-cancel" style="flex:1;">뒤로</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 대화창 ===== -->
+  <div id="dialog" class="hidden">
+    <p id="dialog-text"></p>
+    <div id="dialog-choice" class="hidden"></div>
+    <span id="dialog-cursor" class="hidden">▼</span>
+  </div>
+
+  <!-- ===== 전체 패널 (포켓몬 / 가방 / 도감) ===== -->
+  <div id="panel" class="hidden">
+    <header>
+      <h2 id="panel-title">메뉴</h2>
+      <button class="btn-ghost" id="panel-close">닫기 (Esc)</button>
+    </header>
+    <div id="panel-body"></div>
+  </div>
+
+  <div id="toast"></div>
+</div>
+
+<!-- 데이터 -->
+<script src="js/data/data-core.js"></script>
+<script src="js/data/data-mon.js"></script>
+<!-- 배틀 엔진 (이식) -->
+<script src="js/engine/battle.js"></script>
+<!-- 어드벤처 -->
+<script src="js/game/mon.js"></script>
+<script src="js/game/state.js"></script>
+<script src="js/game/adventure.js"></script>
+<script src="js/ui/ui.js"></script>
+<script src="js/world/chars.js"></script>
+<script src="js/world/world.js"></script>
+<script src="js/world/galar.js"></script>
+<script src="js/world/mapgen.js"></script>
+<script src="js/world/maps.js"></script>
+<script src="js/story/story.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

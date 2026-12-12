@@ -1,0 +1,5 @@
+# 테스트가 만드는 임시 프로필·스크린샷
+/tmp/
+*.log
+.DS_Store
+Thumbs.db
