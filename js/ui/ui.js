@@ -34,6 +34,12 @@ function popInput(handler) {
   if (i >= 0) inputStack.splice(i, 1);
 }
 
+/** 화면 단추가 키 입력과 같은 길로 들어오게 한다 */
+function sendInput(kind) {
+  const top = inputStack[inputStack.length - 1];
+  if (top) top(kind);
+}
+
 const CONFIRM_KEYS = ['z', 'Z', 'Enter', ' '];
 const CANCEL_KEYS = ['x', 'X', 'Escape', 'Backspace'];
 

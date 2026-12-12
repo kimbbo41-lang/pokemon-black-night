@@ -241,9 +241,11 @@ MAPS.firstroad = genMap({
     { t: 'water', x: 4, y: 38, w: 12, h: 8 },
     { t: 'tall', x: 24, y: 40, w: 12, h: 7 },
   ],
-  roads: [[[20, 1], [20, 20]], [[20, 20], [30, 20]], [[30, 20], [30, 34]], [[30, 34], [20, 34]], [[20, 34], [20, 50]]],
+  roads: [[[20,12],[6,12]], [[30,28],[36,28]], [[20, 1], [20, 20]], [[20, 20], [30, 20]], [[30, 20], [30, 34]], [[30, 34], [20, 34]], [[20, 34], [20, 50]]],
   props: [{ t: 'sign', x: 18, y: 33, text: [`『${PLACES.firstroad.ko}』<br>↑ ${PLACES.brush.ko}  ↓ ${PLACES.halon.ko}`] }],
-  items: [{ x: 8, y: 20, id: 'potion', n: 1, flag: 'fr_potion' }],
+  items: [
+    { x: 6, y: 12, id: 'potion', n: 2, flag: 'fr_s1' },
+    { x: 36, y: 28, id: 'great', n: 3, flag: 'fr_s2' },{ x: 8, y: 20, id: 'potion', n: 1, flag: 'fr_potion' }],
   npcs: [
     { x: 19, y: 8, dir: 'right', char: 'hunter', script: 'road_trainer',
       flag: 'firstroad_t0', when: () => !flag('firstroad_t0'),
@@ -362,10 +364,12 @@ MAPS.roughway = genMap({
     { t: 'rock', x: 26, y: 24, w: 10, h: 8 },
     { t: 'tall', x: 10, y: 38, w: 22, h: 9 },
   ],
-  roads: [[[21, 1], [21, 48]]],
+  roads: [[[21,10],[7,10]], [[21,34],[34,34]], [[21, 1], [21, 48]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.roughway.ko}』<br>↑ ${PLACES.wilds.ko}`] }],
-  items: [{ x: 7, y: 35, id: 'poke', n: 5, flag: 'rw_balls' }],
+  items: [
+    { x: 7, y: 10, id: 'poke', n: 5, flag: 'rw_s1' },{ x: 7, y: 35, id: 'poke', n: 5, flag: 'rw_balls' }],
   npcs: [
+    { x: 34, y: 34, dir: 'down', char: 'elder', script: 'side_oldman' },
       { x: 22, y: 26, dir: 'down', char: 'sage', script: 'weald_guard' },
       { x: 20, y: 18, dir: 'down', char: 'villager', script: 'quest_board' },
     { x: 34, y: 18, dir: 'down', char: 'elder', script: 'dex_reward' },
@@ -414,9 +418,11 @@ MAPS.wilds = genMap({
     { t: 'tall', x: 6, y: 34, w: 20, h: 11 },
     { t: 'tall', x: 38, y: 35, w: 20, h: 10 },
   ],
-  roads: [[[32, 1], [32, 12]], [[32, 30], [32, 46]], [[18, 31], [46, 31]]],
+  roads: [[[18,31],[8,31]], [[46,31],[56,31]], [[32, 1], [32, 12]], [[32, 30], [32, 46]], [[18, 31], [46, 31]]],
   props: [{ t: 'sign', x: 30, y: 33, text: [`『${PLACES.wilds.ko}』<br>${PLACES.wilds.note}.<br>간혹 터무니없이 강한 것이 나온다.`] }],
-  items: [{ x: 9, y: 19, id: 'superpotion', n: 2, flag: 'wi_potion' }],
+  items: [
+    { x: 8, y: 31, id: 'superpotion', n: 2, flag: 'wi_s1' },
+    { x: 56, y: 31, id: 'ultra', n: 3, flag: 'wi_s2' },{ x: 9, y: 19, id: 'superpotion', n: 2, flag: 'wi_potion' }],
   npcs: [
       { x: 34, y: 31, dir: 'down', char: 'rival', script: 'rival_meet', stage: 2 },
     { x: 31, y: 6, dir: 'right', char: 'hunter', script: 'road_trainer',
@@ -491,8 +497,12 @@ MAPS.stoneway = genMap({
     { t: 'rock', x: 24, y: 24, w: 14, h: 10 },
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
-  roads: [[[21, 1], [21, 23]], [[21, 23], [40, 23]]],
+  roads: [[[21,10],[7,10]], [[32,23],[32,36]], [[21, 1], [21, 23]], [[21, 23], [40, 23]]],
   props: [{ t: 'sign', x: 19, y: 22, text: [`『${PLACES.stoneway.ko}』<br>→ ${PLACES.deepmine.ko}`] }],
+  items: [
+    { x: 7, y: 10, id: 'superpotion', n: 1, flag: 'sw_s1' },
+    { x: 32, y: 36, id: 'revive', n: 1, flag: 'sw_s2' },
+  ],
   npcs: [
       { x: 20, y: 20, dir: 'down', char: 'retainer', script: 'cain_meet', stage: 1 },
     { x: 34, y: 20, dir: 'down', char: 'villager', script: 'quest_board' },
@@ -565,10 +575,12 @@ MAPS.barleyway = genMap({
     { t: 'tall', x: 24, y: 24, w: 14, h: 11 },
     { t: 'tall', x: 6, y: 36, w: 14, h: 9 },
   ],
-  roads: [[[21, 1], [21, 46]]],
+  roads: [[[21,14],[7,14]], [[21,36],[34,36]], [[21, 1], [21, 46]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.barleyway.ko}』<br>↑ ${PLACES.earhill.ko}`] }],
-  items: [{ x: 35, y: 20, id: 'great', n: 3, flag: 'bw_balls' }],
+  items: [
+    { x: 7, y: 14, id: 'great', n: 5, flag: 'bw_s1' },{ x: 35, y: 20, id: 'great', n: 3, flag: 'bw_balls' }],
   npcs: [
+    { x: 34, y: 36, dir: 'down', char: 'villager', script: 'side_farmer' },
     { x: 20, y: 8, dir: 'right', char: 'villager', script: 'road_trainer',
       flag: 'barleyway_t0', when: () => !flag('barleyway_t0'),
       hello: '농부 이삭: 「보리 밟고 지나가면 안 돼!」',
@@ -632,7 +644,7 @@ MAPS.riverway = genMap({
     { t: 'water', x: 24, y: 24, w: 15, h: 10 },
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
-  roads: [[[21, 1], [21, 44]]],
+  roads: [[[21,13],[7,13]], [[21,33],[34,33]], [[21, 1], [21, 44]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.riverway.ko}』<br>↑ ${PLACES.bend.ko}`] }],
   npcs: [
     { x: 20, y: 9, dir: 'right', char: 'hunter', script: 'road_trainer',
@@ -653,7 +665,9 @@ MAPS.riverway = genMap({
       trainer: { cls: '호위', name: '물살', icon: '🛡️', prize: 940,
         quote: '덤벼라!', loseQuote: '…졌군.',
         team: [{ dex: 852, lv: 25 }, { dex: 833, lv: 26 }] } },],
-  items: [{ x: 8, y: 20, id: 'superpotion', n: 2, flag: 'rv_potion' }],
+  items: [
+    { x: 7, y: 13, id: 'hyperpotion', n: 1, flag: 'rv_s1' },
+    { x: 34, y: 33, id: 'ultra', n: 3, flag: 'rv_s2' },{ x: 8, y: 20, id: 'superpotion', n: 2, flag: 'rv_potion' }],
   encounterRate: 0.17,
   exits: EXITS.riverway,
 });
@@ -692,9 +706,13 @@ MAPS.cliffway = genMap({
     { t: 'rock', x: 24, y: 24, w: 14, h: 11 },
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
-  roads: [[[21, 1], [21, 46]]],
+  roads: [[[21,14],[8,14]], [[21,38],[33,38]], [[21, 1], [21, 46]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.cliffway.ko}』<br>↑ ${PLACES.cliff.ko}`] }],
+  items: [
+    { x: 8, y: 14, id: 'revive', n: 2, flag: 'cw_s1' },
+  ],
   npcs: [
+    { x: 33, y: 38, dir: 'down', char: 'hunter', script: 'side_climber' },
       { x: 21, y: 27, dir: 'left', char: 'rival', script: 'rival_meet', stage: 3 },
       { x: 20, y: 17, dir: 'down', char: 'villager', script: 'quest_board' },
     { x: 20, y: 9, dir: 'right', char: 'warrior', script: 'road_trainer',
@@ -754,8 +772,12 @@ MAPS.lampway = genMap({
     { t: 'tall', x: 24, y: 24, w: 13, h: 10 },
     { t: 'forest', x: 4, y: 26, w: 13, h: 10 },
   ],
-  roads: [[[21, 1], [21, 42]]],
+  roads: [[[21,13],[7,13]], [[21,31],[33,31]], [[21, 1], [21, 42]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.lampway.ko}』<br>↑ ${PLACES.glowwood.ko}`] }],
+  items: [
+    { x: 7, y: 13, id: 'fullrestore', n: 1, flag: 'lw_s1' },
+    { x: 33, y: 31, id: 'ultra', n: 5, flag: 'lw_s2' },
+  ],
   npcs: [
       { x: 20, y: 17, dir: 'down', char: 'retainer', script: 'cain_meet', stage: 2 },
     { x: 20, y: 9, dir: 'right', char: 'priestess', script: 'road_trainer',
@@ -830,9 +852,10 @@ MAPS.snowway = genMap({
     { t: 'rock', x: 25, y: 24, w: 13, h: 11 },
     { t: 'tall', x: 4, y: 26, w: 14, h: 10 },
   ],
-  roads: [[[21, 1], [21, 44]]],
+  roads: [[[21,12],[7,12]], [[21,35],[33,35]], [[21, 1], [21, 44]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.snowway.ko}』<br>↑ ${PLACES.snowtown.ko}`] }],
   npcs: [
+    { x: 33, y: 35, dir: 'down', char: 'elder', script: 'side_hermit' },
     { x: 22, y: 10, dir: 'right', char: 'priestess', script: 'road_trainer',
       flag: 'glowwood_t0', when: () => !flag('glowwood_t0'),
       hello: '무녀 반딧: 「버섯이 길을 알려 줍니다.」',
@@ -910,7 +933,7 @@ MAPS.shadeway = genMap({
     { t: 'rock', x: 25, y: 26, w: 13, h: 10 },
     { t: 'tall', x: 4, y: 27, w: 13, h: 10 },
   ],
-  roads: [[[21, 1], [21, 23]], [[21, 23], [40, 23]]],
+  roads: [[[21,12],[7,12]], [[33,23],[33,36]], [[21, 1], [21, 23]], [[21, 23], [40, 23]]],
   props: [{ t: 'sign', x: 19, y: 22, text: [`『${PLACES.shadeway.ko}』<br>→ ${PLACES.shade.ko}`] }],
   npcs: [
       { x: 20, y: 19, dir: 'down', char: 'retainer', script: 'cain_meet', stage: 3 },
@@ -1006,7 +1029,7 @@ MAPS.kingsway = genMap({
     { t: 'tall', x: 4, y: 28, w: 14, h: 10 },
     { t: 'rock', x: 10, y: 42, w: 22, h: 6 },
   ],
-  roads: [[[21, 1], [21, 48]]],
+  roads: [[[21,14],[7,14]], [[21,36],[34,36]], [[21, 1], [21, 48]]],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.kingsway.ko}』<br>↑ ${PLACES.capital.ko}<br>마지막 고개다.`] }],
   npcs: [
     { x: 20, y: 9, dir: 'right', char: 'warrior', script: 'road_trainer',
@@ -1089,6 +1112,11 @@ MAPS.deepmine2 = genMap({
   ],
   roads: [[[25, 1], [25, 14]], [[25, 24], [25, 36]], [[10, 20], [42, 20]]],
   items: [
+    { x: 7, y: 14, id: 'fullrestore', n: 2, flag: 'kw_s1' },
+    { x: 34, y: 36, id: 'master', n: 1, flag: 'kw_s2' },
+    { x: 7, y: 12, id: 'fullrestore', n: 1, flag: 'sd_s1' },
+    { x: 33, y: 36, id: 'revive', n: 2, flag: 'sd_s2' },
+    { x: 7, y: 12, id: 'hyperpotion', n: 2, flag: 'nw_s1' },
     { x: 8, y: 14, id: 'hyperpotion', n: 2, flag: 'd2_potion' },
     { x: 42, y: 30, id: 'ultra', n: 5, flag: 'd2_balls' },
   ],

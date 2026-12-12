@@ -7,7 +7,8 @@
 'use strict';
 
 const TILE = 36;              // 타일 한 변 (픽셀)
-const VIEW_W = 22, VIEW_H = 14;
+// 보이는 칸 수는 화면 폭에 맞춰 정한다 (좁은 화면에서 가로 스크롤이 생기지 않게)
+let VIEW_W = 22, VIEW_H = 14;
 const WALK_MS = 135;          // 한 칸 걷는 시간
 const RUN_MS = 82;            // 달릴 때 (Shift)
 const TURN_MS = 68;           // 제자리에서 방향만 바꾸는 시간
@@ -57,6 +58,7 @@ const W = {
   run: false,         // Shift 를 누르고 있으면 달린다
   turning: null,      // 제자리에서 도는 중
   bump: 0,            // 벽에 부딪힌 연출
+  lastMoveEnd: -9999, // 직전 한 칸이 끝난 시각 (이어 걷기 판정)
   lastTime: 0,
 };
 
@@ -80,16 +82,33 @@ function enterMap(id, x, y, dir) {
   drawWorld();
 }
 
-function startWorld() {
-  W.canvas = document.getElementById('world-canvas');
-  W.ctx = W.canvas.getContext('2d');
+/** 화면 크기에 맞는 보이는 칸 수 */
+function pickViewport() {
+  // 테두리·여백을 빼고 남는 폭. 좁으면 보이는 칸을 줄여 타일이 작아지지 않게 한다.
+  const availW = Math.max(260, Math.min(window.innerWidth - 56, 820));
+  const availH = Math.max(240, window.innerHeight - 330);
+  VIEW_W = Math.max(8, Math.min(22, Math.floor(availW / TILE)));
+  VIEW_H = Math.max(8, Math.min(14, Math.floor(availH / TILE)));
+}
+
+function sizeCanvas() {
+  pickViewport();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W.canvas.width = VIEW_W * TILE * dpr;
   W.canvas.height = VIEW_H * TILE * dpr;
-  W.canvas.style.width = (VIEW_W * TILE) + 'px';
-  W.canvas.style.height = (VIEW_H * TILE) + 'px';
+  // 폭을 못 박지 않는다. 그래야 화면이 더 좁아도 CSS 가 줄여서 맞춰 준다.
+  W.canvas.style.width = '100%';
+  W.canvas.style.height = 'auto';
+  W.canvas.style.maxWidth = (VIEW_W * TILE) + 'px';
   W.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   W.ctx.imageSmoothingEnabled = false;
+  if (W.map) drawWorld();
+}
+
+function startWorld() {
+  W.canvas = document.getElementById('world-canvas');
+  W.ctx = W.canvas.getContext('2d');
+  sizeCanvas();
 
   pushInput(worldInput);
   window.addEventListener('keyup', (e) => {
@@ -103,7 +122,87 @@ function startWorld() {
   // 창에서 포커스가 빠지면 눌린 키가 그대로 남지 않도록
   window.addEventListener('blur', () => { W.held = {}; W.order = []; W.run = false; });
 
+  let rz;
+  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(sizeCanvas, 160); });
+
+  setupTouch();
   if (!W.raf) W.raf = requestAnimationFrame(worldLoop);
+}
+
+/* ===== 터치 조작 ===== */
+
+/** 방향판이 가리키는 방향들을 눌린 것으로 친다 */
+function setTouchDirs(dirs) {
+  for (const d of ['up', 'down', 'left', 'right']) {
+    if (dirs.includes(d)) {
+      if (!W.held[d]) {
+        W.held[d] = true;
+        W.order = W.order.filter(x => x !== d);
+        W.order.push(d);
+      }
+    } else if (W.held[d]) {
+      releaseDir(d);
+    }
+  }
+}
+
+function setupTouch() {
+  const pad = document.getElementById('dpad');
+  if (!pad) return;
+
+  const fromPoint = (t) => {
+    const r = pad.getBoundingClientRect();
+    const dx = t.clientX - (r.left + r.width / 2);
+    const dy = t.clientY - (r.top + r.height / 2);
+    const dist = Math.hypot(dx, dy);
+    if (dist < r.width * 0.18) return [];          // 가운데는 멈춤
+    // 8방향으로 나눈다. 대각선 구간에서는 두 방향을 함께 누른 것으로 본다.
+    const a = Math.atan2(dy, dx) * 180 / Math.PI;  // -180 ~ 180
+    const seg = Math.round(((a + 360) % 360) / 45) % 8;
+    return [['right'], ['right', 'down'], ['down'], ['left', 'down'],
+            ['left'], ['left', 'up'], ['up'], ['right', 'up']][seg];
+  };
+
+  const move = (e) => {
+    if (!e.touches.length) return;
+    e.preventDefault();
+    const dirs = fromPoint(e.touches[0]);
+    setTouchDirs(dirs);
+    pad.dataset.dir = dirs.join('-');
+  };
+  const stop = (e) => {
+    e.preventDefault();
+    setTouchDirs([]);
+    pad.dataset.dir = '';
+  };
+
+  pad.addEventListener('touchstart', move, { passive: false });
+  pad.addEventListener('touchmove', move, { passive: false });
+  pad.addEventListener('touchend', stop, { passive: false });
+  pad.addEventListener('touchcancel', stop, { passive: false });
+
+  const bind = (id, kind) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.addEventListener('touchstart', (e) => { e.preventDefault(); sendInput(kind); }, { passive: false });
+    b.addEventListener('click', (e) => { e.preventDefault(); sendInput(kind); });
+  };
+  bind('btn-a', 'confirm');
+  bind('btn-b', 'cancel');
+
+  const runBtn = document.getElementById('btn-run-toggle');
+  if (runBtn) {
+    runBtn.addEventListener('click', () => {
+      W.run = !W.run;
+      runBtn.classList.toggle('on', W.run);
+      runBtn.textContent = W.run ? '달리기 ON' : '달리기';
+    });
+  }
+
+  // 터치 기기라면 조작부를 보여 준다
+  const touchable = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const wrap = document.getElementById('touch');
+  if (wrap && touchable) wrap.classList.remove('hidden');
 }
 
 /* ===== 입력 ===== */
@@ -115,7 +214,7 @@ function worldInput(kind, e) {
     if (!W.held[kind]) {
       W.held[kind] = true;
       W.order = W.order.filter(d => d !== kind);
-      W.order.push(kind);          // 마지막에 누른 방향이 우선
+      W.order.push(kind);          // 마지막에 누른 방향이 주축이 된다
     }
     return;
   }
@@ -128,12 +227,19 @@ function releaseDir(kind) {
   W.order = W.order.filter(d => d !== kind);
 }
 
-/** 지금 가야 할 방향 — 가장 나중에 누른 것 */
-function heldDir() {
-  for (let i = W.order.length - 1; i >= 0; i--) {
-    if (W.held[W.order[i]]) return W.order[i];
-  }
-  return null;
+const PERP = { up: ['left', 'right'], down: ['left', 'right'],
+               left: ['up', 'down'], right: ['up', 'down'] };
+
+/**
+ * 지금 가려는 방향.
+ * 마지막에 누른 쪽이 주축이고, 그와 수직인 방향이 함께 눌려 있으면 대각선이 된다.
+ */
+function wantDir() {
+  const held = W.order.filter(d => W.held[d]);
+  if (!held.length) return null;
+  const primary = held[held.length - 1];
+  const secondary = held.slice(0, -1).reverse().find(d => PERP[primary].includes(d)) || null;
+  return { primary, secondary };
 }
 
 /* ===== 루프 ===== */
@@ -147,18 +253,19 @@ function worldLoop(now) {
     if (now - W.moving.t0 >= W.moving.dur) {
       const mv = W.moving;
       W.moving = null;
+      W.lastMoveEnd = now;
       G.x = mv.toX; G.y = mv.toY;
       onStepDone();
     }
   } else if (W.turning) {
     if (now - W.turning.t0 >= TURN_MS) {
       W.turning = null;
-      const d = heldDir();
-      if (d && !W.busy) tryWalk(d);     // 돌고 나서도 누르고 있으면 그대로 출발
+      const w = wantDir();
+      if (w && !W.busy) tryWalk(w, now);
     }
   } else if (!W.busy) {
-    const dir = heldDir();
-    if (dir) tryWalk(dir);
+    const w = wantDir();
+    if (w) tryWalk(w, now);
   }
   if (W.bump > 0) W.bump--;
   drawWorld(now);
@@ -166,29 +273,62 @@ function worldLoop(now) {
 
 /* ===== 이동 ===== */
 
-function tryWalk(dir) {
+function passableAt(x, y) {
+  const t = tileAt(W.map, x, y);
+  return !!t && t.pass && !npcAt(W.map, x, y);
+}
+
+/**
+ * 한 칸 간다.
+ * @param want {primary, secondary} — secondary 가 있으면 대각선을 시도한다
+ */
+function tryWalk(want, now) {
   if (W.moving || W.turning || W.busy) return;
+  now = now || performance.now();
 
-  // 다른 쪽을 보고 있었다면 먼저 몸을 돌린다.
-  // 짧게 누르면 방향만 바뀌고, 계속 누르고 있으면 돌자마자 걷는다.
+  const dir = want.primary;
+
+  // 멈춰 서 있다가 새 방향을 눌렀을 때만 제자리에서 돈다.
+  // 걷는 중(직전 한 칸이 막 끝난 직후)이라면 그대로 이어서 간다.
   if (G.dir !== dir) {
+    const flowing = (now - (W.lastMoveEnd || -9999)) < 220;
     G.dir = dir;
-    W.turning = { t0: performance.now() };
-    return;
+    if (!flowing) {
+      W.turning = { t0: now };
+      return;
+    }
   }
 
-  const [dx, dy] = DIR_DELTA[dir];
+  const [px, py] = DIR_DELTA[dir];
+  let dx = px, dy = py, diagonal = false;
+
+  if (want.secondary) {
+    const [sx, sy] = DIR_DELTA[want.secondary];
+    // 모서리에 끼지 않도록 양옆이 모두 뚫려 있을 때만 비스듬히 간다
+    if (passableAt(G.x + px + sx, G.y + py + sy)
+        && passableAt(G.x + px, G.y + py)
+        && passableAt(G.x + sx, G.y + sy)) {
+      dx = px + sx; dy = py + sy; diagonal = true;
+    }
+  }
+
   const nx = G.x + dx, ny = G.y + dy;
-  const t = tileAt(W.map, nx, ny);
-  if (!t || !t.pass || npcAt(W.map, nx, ny)) {
-    if (!W.bump) W.bump = 8;        // 벽에 부딪히는 느낌
+  if (!passableAt(nx, ny)) {
+    // 대각선이 막혔으면 주축 방향만으로 다시 시도한다
+    if (diagonal && passableAt(G.x + px, G.y + py)) {
+      W.moving = { fromX: G.x, fromY: G.y, toX: G.x + px, toY: G.y + py,
+                   t0: now, dur: W.run ? RUN_MS : WALK_MS };
+      return;
+    }
+    if (!W.bump) W.bump = 8;
     return;
   }
 
+  const base = W.run ? RUN_MS : WALK_MS;
   W.moving = {
-    fromX: G.x, fromY: G.y, toX: nx, toY: ny,
-    t0: performance.now(),
-    dur: W.run ? RUN_MS : WALK_MS,
+    fromX: G.x, fromY: G.y, toX: nx, toY: ny, t0: now,
+    // 비스듬히 가면 거리가 √2 배이므로 시간도 그만큼 준다
+    dur: diagonal ? Math.round(base * 1.32) : base,
   };
 }
 

@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>포켓몬 — 검은 밤의 시대</title>
 <link rel="stylesheet" href="css/battle.css">
 <link rel="stylesheet" href="css/game.css">
@@ -40,6 +40,20 @@
       <canvas id="world-canvas"></canvas>
       <div id="fade" class="hidden"></div>
     </div>
+    <!-- 터치 조작 (손가락 기기에서만 보인다) -->
+    <div id="touch" class="hidden">
+      <div id="dpad" aria-hidden="true">
+        <span class="dp n"></span><span class="dp s"></span>
+        <span class="dp w"></span><span class="dp e"></span>
+        <span class="dp hub"></span>
+      </div>
+      <div id="touch-btns">
+        <button id="btn-a" type="button" aria-label="확인">A</button>
+        <button id="btn-b" type="button" aria-label="메뉴">B</button>
+        <button id="btn-run-toggle" class="run" type="button">달리기</button>
+      </div>
+    </div>
+
     <div class="world-bar">
       <button class="btn-ghost" id="btn-menu">메뉴 (Esc)</button>
       <button class="btn-ghost" id="btn-party">포켓몬</button>
