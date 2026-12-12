@@ -297,6 +297,15 @@ MAPS.firstroad = genMap({
       { t: 'sign', x: 24, y: 19, text: [`『${PLACES.brush.ko}』<br>${PLACES.brush.note}.<br>← 선잠의 숲   ↑ 거친 들길`] },
     ],
     npcs: [
+      { x: 25, y: 35, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 0, when: () => !flag('cain_s0') && G.badges.length >= 0,
+        lines: [
+          '카인: 「…열하나, 열둘.」',
+          '카인: 「아, 실례했습니다. 저는 카인. 왕도의 심부름을 맡고 있습니다.」',
+          '카인: 「강에 손을 담그고 세고 있었습니다. 몇을 셀 때까지 견딜 수 있는지요.」',
+          '카인: 「지난해에는 넷이었습니다. 올해는 열둘입니다.」',
+          '카인: 「공께서는 숫자를 좋아하십니다. 느낌은 받아 주지 않으시지요.」',
+        ], },
       { x: 24, y: 18, dir: 'down', char: 'hunter', script: 'town_incident',
         id: 'brush', who: '뱃사공',
         lines: ['「이상한 걸 말해도 되겠소?」', '「밤이 되면 강물이 따뜻해지오. 손을 넣으면 알 수 있지.」', '「윗물은 차가운데 나루 쪽만 그래. 땅이 데워지는 거요.」'] },
@@ -467,6 +476,15 @@ MAPS.wilds = genMap({
     huts,
     props: [{ t: 'sign', x: 25, y: 21, text: [`『${PLACES.forge.ko}』<br>${PLACES.forge.note}.`] }],
     npcs: [
+      { x: 26, y: 37, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 3, when: () => !flag('cain_s3') && G.badges.length >= 3,
+        lines: [
+          '카인: 「쇠부리에서는 주문이 큽니다. 못 삼천 개.」',
+          '카인: 「길이는 한 자 반, 머리는 넓게. 대장간 셋이 달라붙어도 달포가 걸립니다.」',
+          '카인: 「무엇을 박으려면 그만한 못이 필요한지는, 묻지 않았습니다.」',
+          '카인: 「수레에 실어 왕도로 보냅니다. 보리와 같은 수레에요.」',
+          '카인: 「…이상한 짐입니다. 저도 그렇게 생각합니다.」',
+        ], },
       { x: 26, y: 20, dir: 'down', char: 'miner', script: 'town_incident',
         id: 'fire', who: '풀무지기',
         lines: ['「풀무를 밟아도 불이 자꾸 주저앉습니다.」', '「바람이 식은 게 아니라, 밑이 식은 겁니다.」', '「백 년 만에 처음이에요. 아버지도 이런 건 못 봤다 하시고.」'] },{ x: 31, y: 21, dir: 'down', char: 'miner', script: 'forge_guide' }],
@@ -622,6 +640,15 @@ MAPS.barleyway = genMap({
     huts,
     props: [{ t: 'sign', x: 22, y: 19, text: [`『${PLACES.earhill.ko}』<br>${PLACES.earhill.note}.`] }],
     npcs: [
+      { x: 23, y: 33, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 1, when: () => !flag('cain_s1') && G.badges.length >= 1,
+        lines: [
+          '카인: 「또 뵙습니다. …이삭 언덕까지 오셨군요.」',
+          '카인: 「여기서는 자라지 않은 보리를 사들이고 있습니다.」',
+          '카인: 「네, 자란 것이 아니라 자라지 않은 것을요. 값은 자란 것과 같이 드립니다.」',
+          '카인: 「무엇에 쓰는지는 저도 듣지 못했습니다.」',
+          '카인: 「다만 수레 둘을 채우라 하셨으니, 둘을 채웁니다.」',
+        ], },
       { x: 18, y: 18, dir: 'down', char: 'villager', script: 'town_incident',
         id: 'grass', who: '보리 농부',
         lines: ['「올해 보리가 반만 여물었어요.」', '「그런데 이상한 게 — 지상화 쪽 비탈만 그래요.」', '「땅 밑에 뭐가 지나가는 것 같달까요.」'] },{ x: 28, y: 19, dir: 'down', char: 'villager', script: 'eh_guide' }],
@@ -685,6 +712,14 @@ MAPS.riverway = genMap({
     huts,
     props: [{ t: 'sign', x: 22, y: 18, text: [`『${PLACES.bend.ko}』<br>${PLACES.bend.note}.`] }],
     npcs: [
+      { x: 23, y: 33, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 2, when: () => !flag('cain_s2') && G.badges.length >= 2,
+        lines: [
+          '카인: 「등대지기에게 공책을 맡겼습니다.」',
+          '카인: 「검은 띠가 지나가는 날과 시각을 적어 두라고요. 한 줄에 한 번씩.」',
+          '카인: 「값은 넉넉히 드렸습니다. 사람은 값을 받으면 성실해지지요.」',
+          '카인: 「…공께서 자주 하시는 말입니다. 저도 값을 받고 있습니다.」',
+        ], },
       { x: 26, y: 17, dir: 'down', char: 'elder', script: 'town_incident',
         id: 'water', who: '등대지기',
         lines: ['「사흘 전 밤바다에서 검은 띠를 봤소.」', '「파도가 아니었소. 물 아래로 흐르는 것이었지.」', '「용의 성채 쪽에서 나와 바다로 빠지더군.」'] },{ x: 28, y: 18, dir: 'down', char: 'trader', script: 'bend_guide' }],
@@ -750,6 +785,15 @@ MAPS.cliffway = genMap({
     huts,
     props: [{ t: 'sign', x: 22, y: 18, text: [`『${PLACES.cliff.ko}』<br>${PLACES.cliff.note}.`] }],
     npcs: [
+      { x: 23, y: 33, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 4, when: () => !flag('cain_s4') && G.badges.length >= 4,
+        lines: [
+          '카인: 「벽화의 빈자리를 재고 있었습니다. 가로 여섯 자, 세로 아홉 자.」',
+          '카인: 「지킴이는 덜 그린 것이라 합니다. 저는 그렇게 보지 않습니다.」',
+          '카인: 「테두리가 마감되어 있습니다. 덜 그린 그림에는 테두리가 없지요.」',
+          '카인: 「무엇을 그리려다 지운 것이 아니라, 무엇이 올 자리를 비워 둔 것입니다.」',
+          '카인: 「…치수를 공께 적어 보냈습니다. 그분은 답을 주지 않으셨습니다.」',
+        ], },
       { x: 26, y: 17, dir: 'down', char: 'priestess', script: 'town_incident',
         id: 'fighting', who: '벽화 지킴이',
         lines: ['「벽화를 매일 닦습니다. 그래서 압니다.」', '「짐승들 발밑의 검은 부분이 — 넓어지고 있어요.」', '「칠한 게 번진 게 아닙니다. 돌 안에서 올라오는 겁니다.」'] },{ x: 28, y: 18, dir: 'down', char: 'villager', script: 'cliff_guide' }],
@@ -831,6 +875,15 @@ MAPS.glowwood = genMap({
     huts,
     props: [{ t: 'sign', x: 21, y: 18, text: [`『${PLACES.lamptown.ko}』<br>빛나는 버섯에 둘러싸인 마을.`] }],
     npcs: [
+      { x: 22, y: 31, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 5, when: () => !flag('cain_s5') && G.badges.length >= 5,
+        lines: [
+          '카인: 「빛을 잃은 버섯을 병에 담고 있습니다. 쉰 병째입니다.」',
+          '카인: 「신기한 것이, 병에 담아 두면 하루쯤 다시 빛납니다. 그러고는 꺼집니다.」',
+          '카인: 「무엇이 빠져나가고 있는 겁니다. 땅에서, 버섯에서 — 사람에게서도요.」',
+          '카인: 「짐이 무거우시겠지요. 이걸 쓰십시오. 제 몫에서 덜어 드립니다.」',
+        ],
+        gift: [['fullrestore', 2], ['ultra', 3]], giftText: '회복약 2개와 하이퍼볼 3개를 받았다!', },
       { x: 18, y: 17, dir: 'down', char: 'priestess', script: 'town_incident',
         id: 'fairy', who: '버섯지기',
         lines: ['「버섯이 낮에도 빛나요. 무서울 때 그렇게 되거든요.」', '「그런데 북쪽 자락만 아예 꺼졌습니다.」', '「빛나다 못해 꺼진 거예요. 거기가 제일 가까운 쪽입니다.」'] },{ x: 27, y: 18, dir: 'down', char: 'priestess', script: 'lamp_guide' }],
@@ -904,6 +957,14 @@ MAPS.snowway = genMap({
     huts,
     props: [{ t: 'sign', x: 23, y: 20, text: [`『${PLACES.snowtown.ko}』<br>${PLACES.snowtown.note}.`] }],
     npcs: [
+      { x: 24, y: 35, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 6, when: () => !flag('cain_s6') && G.badges.length >= 6,
+        lines: [
+          '카인: 「삼십 년 치 눈 온 날을 적어 받았습니다. 탕지기에게서요.」',
+          '카인: 「스물아홉 해는 같은 달이었습니다. 올해만 한 달 빠릅니다.」',
+          '카인: 「한 해 어긋난 것은 날씨입니다. 그러나 스물아홉이 같았다면, 어긋난 한 해는 날씨가 아닙니다.」',
+          '카인: 「…저는 숫자를 세는 사람입니다. 셀수록 무서워지는 숫자가 있군요.」',
+        ], },
       { x: 26, y: 19, dir: 'down', char: 'elder', script: 'town_incident',
         id: 'rock', who: '탕지기',
         lines: ['「온천이 식었소. 삼백 년 만에 처음이오.」', '「물길이 막힌 게 아니오. 땅이 더는 데우질 않는 거요.」', '「불을 빼앗긴 것 같다고들 하더군.」'] },{ x: 29, y: 20, dir: 'down', char: 'elder', script: 'snow_guide' }],
@@ -973,6 +1034,15 @@ MAPS.shadeway = genMap({
     huts,
     props: [{ t: 'sign', x: 21, y: 17, text: [`『${PLACES.shade.ko}』<br>${PLACES.shade.note}.`] }],
     npcs: [
+      { x: 22, y: 31, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 7, when: () => !flag('cain_s7') && G.badges.length >= 7,
+        lines: [
+          '골목 아이: 「…그러니까 아무한테도 말 안 할게요. 약속해요.」',
+          '카인: 「약속은 받지 않겠다. 값만 받아 두어라.」',
+          '카인: 「…들으셨습니까. 숨기지 않겠습니다. 입을 막는 값이었습니다.」',
+          '카인: 「저 아이가 본 것은 수레입니다. 보리와 못을 실은 수레요.」',
+          '카인: 「왕도로 들어간 수레가 빈 채로 나오지 않았다 합니다. …그건 저도 몰랐습니다.」',
+        ], },
       { x: 18, y: 16, dir: 'down', char: 'kid', script: 'town_incident',
         id: 'dark', who: '뒷골목 아이',
         lines: ['「밤마다 수레가 지나가요. 왕도 사람들 거.」', '「덮개를 씌웠는데 삐져나온 걸 봤어요. 쇠로 만든 못 같은 거.」', '「엄청 커요. 내 키만 해요.」'] },{ x: 27, y: 17, dir: 'down', char: 'villager', script: 'shade_guide' }],
@@ -1009,7 +1079,18 @@ MAPS.shadeway = genMap({
     roads: [[[27, 1], [27, 38]], [[12, 19], [41, 19]], [[12, 19], [12, 16]], [[41, 19], [41, 16]], [[1, 20], [27, 20]]],
     huts,
     props: [{ t: 'sign', x: 25, y: 20, text: [`『${PLACES.dragonkeep.ko}』<br>${PLACES.dragonkeep.note}.<br>성벽 아래로 내려가는 계단이 있다.`] }],
-    npcs: [{ x: 31, y: 20, dir: 'down', char: 'warrior', script: 'keep_guide' }],
+    npcs: [
+      { x: 26, y: 37, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 8, when: () => !flag('cain_s8') && G.badges.length >= 8,
+        lines: [
+          '카인: 「용의 성채까지 오셨군요. 여기서는 제가 할 일이 없습니다.」',
+          '카인: 「…그러니 말씀드리겠습니다. 제가 센 것을 모아 보았습니다.」',
+          '카인: 「강이 데워진 날, 불이 주저앉은 날, 보리가 멎은 날, 눈이 빨라진 날.」',
+          '카인: 「전부 다른 날입니다. 그런데 거꾸로 세어 올라가면 한 밤에 모입니다.」',
+          '카인: 「삼 년 전 그 밤에, 왕도의 사람들이 땅 밑에서 무언가를 열었습니다.」',
+          '카인: 「저는 그 수레를 끌었습니다. 무엇을 실었는지는 몰랐습니다. …몰랐다고 해도 끌었지요.」',
+          '카인: 「공께 가시겠지요. 말리지 않겠습니다. 말릴 자격이 없습니다.」',
+        ], },{ x: 31, y: 20, dir: 'down', char: 'warrior', script: 'keep_guide' }],
     exits: EXITS.dragonkeep,
   });
   healHouse('keep_heal', 'dragonkeep', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -1072,7 +1153,18 @@ MAPS.kingsway = genMap({
     roads: [[[28, 1], [28, 38]], [[13, 19], [43, 19]], [[13, 19], [13, 16]], [[43, 19], [43, 16]]],
     huts,
     props: [{ t: 'sign', x: 26, y: 20, text: [`『${PLACES.capital.ko}』<br>${PLACES.capital.note}.`] }],
-    npcs: [{ x: 32, y: 20, dir: 'down', char: 'villager', script: 'cap_guide' }],
+    npcs: [
+      { x: 27, y: 37, dir: 'down', char: 'retainer', script: 'cain_errand',
+        stage: 9, when: () => !flag('cain_s9') && G.badges.length >= 8,
+        lines: [
+          '카인: 「문 앞까지 오셨습니다.」',
+          '카인: 「공께서는 기다리고 계십니다. 아주 오래 기다리셨습니다.」',
+          '카인: 「벽화의 빈자리 말입니다. 가로 여섯 자, 세로 아홉 자.」',
+          '카인: 「왕도 아래 문의 치수와 같습니다. 제가 재어 보았습니다.」',
+          '카인: 「그 벽화를 그린 사람들은, 저 문에서 무엇이 나올지 알고 자리를 비워 두었던 겁니다.」',
+          '카인: 「…이것을 받으십시오. 제가 할 수 있는 것이 이것뿐입니다.」',
+        ],
+        gift: [['master', 1], ['fullrestore', 3]], giftText: '마스터볼 1개와 회복약 3개를 받았다!', },{ x: 32, y: 20, dir: 'down', char: 'villager', script: 'cap_guide' }],
     exits: EXITS.capital,
   });
   healHouse('cap_heal', 'capital', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
