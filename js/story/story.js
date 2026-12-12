@@ -823,6 +823,84 @@ const SCRIPTS = {
     saveGame();
   },
 
+  /* ───────── 마을 사건 ───────── */
+
+  /**
+   * 여덟 마을에 하나씩 놓인 이변. 전부 같은 사실의 다른 얼굴이다.
+   * 대사는 맵 데이터가 들고 있으므로 이 함수 하나로 여덟 곳을 다 처리한다.
+   */
+  async town_incident(npc) {
+    const fl = 'inc_' + npc.id;
+    const first = !flag(fl);
+    await sayAll(npc.lines.map(l => `${npc.who}: ${l}`));
+
+    if (first) {
+      setFlag(fl);
+      const got = INCIDENT_IDS.filter(i => flag('inc_' + i)).length;
+      sfx('select');
+      await say(`들은 이야기 — ${got} / ${INCIDENT_IDS.length}`);
+      if (got === INCIDENT_IDS.length && !flag('incDone')) {
+        setFlag('incDone');
+        await sayAll([
+          '…여덟 곳에서 들은 말이 머릿속에서 겹친다.',
+          '강물이 데워지고, 불이 주저앉고, 땅이 보리를 못 길러내고,',
+          '바다로 검은 띠가 흐르고, 돌 안에서 검은 것이 올라오고,',
+          '버섯이 빛나다 꺼지고, 온천이 식고, 쇠못이 수레에 실려 간다.',
+          '전부 한 곳을 가리키고 있다.',
+        ]);
+        bagAdd('fullrestore', 2);
+        bagAdd('ultra', 5);
+        sfx('win');
+        await say('가진 것을 점검했다. 회복약 2개와 하이퍼볼 5개를 챙겼다.');
+      }
+      saveGame();
+      return;
+    }
+    await say(`${npc.who}: 「…그 뒤로도 나아지질 않습니다.」`);
+  },
+
+  /* ───────── 깊은 갱 아래층 ───────── */
+
+  async deep2_scene() {
+    await sayAll([
+      '아래층은 위층보다 따뜻하다. 숨이 막힐 만큼.',
+      '등불 너머로 사람들이 보인다. 왕도의 옷을 입은 인부들이다.',
+      '그들이 땅에 박힌 무언가를 밧줄로 묶어 끌어올리고 있다.',
+      '…쇠로 만든 못이다. 사람 키만 한.',
+      '인부: 「셋! 둘! 하나!」',
+      '못이 뽑히는 순간, 발밑이 한 번 울렸다.',
+      '뽑힌 자리에서 더운 김이 올라온다.',
+      '인부: 「…이걸로 아홉 개째다. 공께 보고해.」',
+      '(아홉 개. 아버지가 적어 둔 것은 여섯까지였는데.)',
+    ]);
+    setFlag('sawWedges');
+    sfx('faint');
+    await say('돌아가야 한다. 이건 혼자 볼 일이 아니다.');
+    saveGame();
+  },
+
+  /* ───────── 선잠의 숲 안쪽 ───────── */
+
+  async weald2_scene() {
+    await sayAll([
+      '안개가 걷힌다. 이 숲에서 처음 있는 일이다.',
+      '빈터 한가운데에 둘이 앉아 있다.',
+      '하나는 무언가를 입에 물고, 하나는 무언가를 등에 지고.',
+      '…도망가지 않는다. 이쪽을 보고 있다.',
+      '…',
+      '둘이 동시에 고개를 돌려 북쪽을 본다.',
+      '용의 성채 쪽이다.',
+      '…그러고는 다시 이쪽을 본다. 같은 동작을 세 번.',
+      `${CAST.sage.ko}의 말이 떠오른다. 「저들은 봉인을 지키려고 남은 것이야.」`,
+      '(…같이 가자는 걸까.)',
+      '둘은 다시 안개 속으로 몸을 눕혔다. 자는 것 같지는 않았다.',
+    ]);
+    setFlag('metBeasts');
+    sfx('win');
+    await say('무언가를 약속받은 것 같은 기분이 들었다.');
+    saveGame();
+  },
+
   /* ───────── 아버지의 자취 ───────── */
 
   /**
@@ -1075,6 +1153,9 @@ const SCRIPTS = {
     }
   },
 };
+
+/* 마을 사건 여덟 곳의 id (맵 데이터의 id 와 같아야 한다) */
+const INCIDENT_IDS = ['brush', 'fire', 'grass', 'water', 'fighting', 'fairy', 'rock', 'dark'];
 
 /* ═══════════ 의뢰 ═══════════
    게시판에서 한 번에 하나씩 맡는다.

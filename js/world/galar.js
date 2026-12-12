@@ -16,11 +16,13 @@ const PLACES = {
   firstroad: { ko: '첫 길',       kind: 'route' },
   brush:     { ko: '브러시 나루', kind: 'town',    note: '강을 건너는 나루터 마을' },
   weald:     { ko: '선잠의 숲',   kind: 'dungeon', note: '안개가 걷히지 않는 숲' },
+  weald2:    { ko: '선잠의 숲 안쪽', kind: 'dungeon', note: '둘이 쉬는 자리' },
   roughway:  { ko: '거친 들길',   kind: 'route' },
   wilds:     { ko: '거친 들',     kind: 'route',   note: '울타리가 없는 땅' },
   forge:     { ko: '쇠부리 성채', kind: 'city',    note: '대장간의 불이 꺼지지 않는 곳' },
   stoneway:  { ko: '돌길',        kind: 'route' },
   deepmine:  { ko: '깊은 갱',     kind: 'dungeon' },
+  deepmine2: { ko: '깊은 갱 아래층', kind: 'dungeon', note: '왕도 인부들이 드나드는 곳' },
   barleyway: { ko: '보리밭 길',   kind: 'route' },
   earhill:   { ko: '이삭 언덕',   kind: 'town',    note: '언덕에 그림을 새기는 마을' },
   riverway:  { ko: '물굽이 길',   kind: 'route' },
@@ -259,6 +261,24 @@ const ENCOUNTERS = {
     { dex: 544, lv: [10, 20], w: 2 },   // 휠구
     { dex: 585, lv: [10, 20], w: 1 },   // 사철록
     { dex: 728, lv: [10, 20], w: 1 },   // 누리공
+  ],
+  deepmine2: [
+    { dex: 838, lv: [24, 29], w: 5 },   // 탄차곤
+    { dex: 878, lv: [24, 29], w: 4 },   // 끼리동
+    { dex: 848, lv: [24, 29], w: 3 },   // 일레즌
+    { dex: 95, lv: [26, 30], w: 2 },    // 롱스톤
+    { dex: 324, lv: [24, 29], w: 2 },   // 코터스
+    { dex: 453, lv: [24, 29], w: 2 },   // 삐딱구리
+    { dex: 630, lv: [26, 30], w: 1 },   // 버랜드
+  ],
+  weald2: [
+    { dex: 822, lv: [30, 36], w: 4 },   // 파크로우
+    { dex: 826, lv: [30, 36], w: 3 },   // 이올브
+    { dex: 859, lv: [30, 36], w: 3 },   // 메롱꿍
+    { dex: 855, lv: [32, 37], w: 2 },   // 포트데스
+    { dex: 334, lv: [32, 37], w: 2 },   // 파비코
+    { dex: 700, lv: [32, 37], w: 1 },   // 님피아
+    { dex: 468, lv: [33, 37], w: 1 },   // 토게키스
   ],
   stoneway: [
     { dex: 837, lv: [14, 18], w: 5 },   // 탄동

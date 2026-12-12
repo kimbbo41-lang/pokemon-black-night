@@ -17,11 +17,13 @@ const SIZE = {
   firstroad:  [40, 52],
   brush:      [52, 38],
   weald:      [46, 40],
+  weald2:     [44, 36],
   roughway:   [42, 50],
   wilds:      [64, 48],
   forge:      [54, 40],
   stoneway:   [42, 46],
   deepmine:   [48, 36],
+  deepmine2:  [50, 38],
   barleyway:  [42, 48],
   earhill:    [48, 36],
   riverway:   [42, 46],
@@ -71,6 +73,8 @@ link('wilds', 'north', 'forge');
 link('forge', 'north', 'stoneway');
 link('stoneway', 'east', 'deepmine');
 link('deepmine', 'north', 'barleyway');
+link('deepmine', 'south', 'deepmine2');   // 아래층 (증표 3 필요)
+link('weald', 'north', 'weald2');         // 숲 안쪽 (증표 5 필요)
 link('barleyway', 'north', 'earhill');
 link('earhill', 'north', 'riverway');
 link('riverway', 'north', 'bend');
@@ -291,6 +295,9 @@ MAPS.firstroad = genMap({
       { t: 'sign', x: 24, y: 19, text: [`『${PLACES.brush.ko}』<br>${PLACES.brush.note}.<br>← 선잠의 숲   ↑ 거친 들길`] },
     ],
     npcs: [
+      { x: 24, y: 18, dir: 'down', char: 'hunter', script: 'town_incident',
+        id: 'brush', who: '뱃사공',
+        lines: ['「이상한 걸 말해도 되겠소?」', '「밤이 되면 강물이 따뜻해지오. 손을 넣으면 알 수 있지.」', '「윗물은 차가운데 나루 쪽만 그래. 땅이 데워지는 거요.」'] },
       { x: 30, y: 19, dir: 'down', char: 'villager', script: 'brush_guide' },
       { x: 14, y: 22, dir: 'down', char: 'elder', script: 'brush_elder' },
     ],
@@ -453,7 +460,10 @@ MAPS.wilds = genMap({
     roads: [[[27, 1], [27, 38]], [[12, 20], [41, 20]], [[12, 20], [12, 17]], [[41, 20], [41, 17]]],
     huts,
     props: [{ t: 'sign', x: 25, y: 21, text: [`『${PLACES.forge.ko}』<br>${PLACES.forge.note}.`] }],
-    npcs: [{ x: 31, y: 21, dir: 'down', char: 'miner', script: 'forge_guide' }],
+    npcs: [
+      { x: 26, y: 20, dir: 'down', char: 'miner', script: 'town_incident',
+        id: 'fire', who: '풀무지기',
+        lines: ['「풀무를 밟아도 불이 자꾸 주저앉습니다.」', '「바람이 식은 게 아니라, 밑이 식은 겁니다.」', '「백 년 만에 처음이에요. 아버지도 이런 건 못 봤다 하시고.」'] },{ x: 31, y: 21, dir: 'down', char: 'miner', script: 'forge_guide' }],
     events: [{ x: 27, y: 36, script: 'forge_arrive', flag: 'forgeArrive' }],
     exits: EXITS.forge,
   });
@@ -599,7 +609,10 @@ MAPS.barleyway = genMap({
     roads: [[[24, 1], [24, 34]], [[11, 18], [36, 18]], [[11, 18], [11, 16]], [[36, 18], [36, 16]]],
     huts,
     props: [{ t: 'sign', x: 22, y: 19, text: [`『${PLACES.earhill.ko}』<br>${PLACES.earhill.note}.`] }],
-    npcs: [{ x: 28, y: 19, dir: 'down', char: 'villager', script: 'eh_guide' }],
+    npcs: [
+      { x: 18, y: 18, dir: 'down', char: 'villager', script: 'town_incident',
+        id: 'grass', who: '보리 농부',
+        lines: ['「올해 보리가 반만 여물었어요.」', '「그런데 이상한 게 — 지상화 쪽 비탈만 그래요.」', '「땅 밑에 뭐가 지나가는 것 같달까요.」'] },{ x: 28, y: 19, dir: 'down', char: 'villager', script: 'eh_guide' }],
     events: [{ x: 24, y: 21, script: 'geoglyph', flag: 'geoglyph' }],
     exits: EXITS.earhill,
   });
@@ -657,7 +670,10 @@ MAPS.riverway = genMap({
     roads: [[[24, 1], [24, 34]], [[11, 17], [36, 17]], [[11, 17], [11, 15]], [[36, 17], [36, 15]]],
     huts,
     props: [{ t: 'sign', x: 22, y: 18, text: [`『${PLACES.bend.ko}』<br>${PLACES.bend.note}.`] }],
-    npcs: [{ x: 28, y: 18, dir: 'down', char: 'trader', script: 'bend_guide' }],
+    npcs: [
+      { x: 26, y: 17, dir: 'down', char: 'elder', script: 'town_incident',
+        id: 'water', who: '등대지기',
+        lines: ['「사흘 전 밤바다에서 검은 띠를 봤소.」', '「파도가 아니었소. 물 아래로 흐르는 것이었지.」', '「용의 성채 쪽에서 나와 바다로 빠지더군.」'] },{ x: 28, y: 18, dir: 'down', char: 'trader', script: 'bend_guide' }],
     exits: EXITS.bend,
   });
   healHouse('bend_heal', 'bend', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -715,7 +731,10 @@ MAPS.cliffway = genMap({
     roads: [[[24, 1], [24, 34]], [[11, 17], [36, 17]], [[11, 17], [11, 15]], [[36, 17], [36, 15]]],
     huts,
     props: [{ t: 'sign', x: 22, y: 18, text: [`『${PLACES.cliff.ko}』<br>${PLACES.cliff.note}.`] }],
-    npcs: [{ x: 28, y: 18, dir: 'down', char: 'villager', script: 'cliff_guide' }],
+    npcs: [
+      { x: 26, y: 17, dir: 'down', char: 'priestess', script: 'town_incident',
+        id: 'fighting', who: '벽화 지킴이',
+        lines: ['「벽화를 매일 닦습니다. 그래서 압니다.」', '「짐승들 발밑의 검은 부분이 — 넓어지고 있어요.」', '「칠한 게 번진 게 아닙니다. 돌 안에서 올라오는 겁니다.」'] },{ x: 28, y: 18, dir: 'down', char: 'villager', script: 'cliff_guide' }],
     events: [{ x: 24, y: 20, script: 'mural', flag: 'mural' }],
     exits: EXITS.cliff,
   });
@@ -789,7 +808,10 @@ MAPS.glowwood = genMap({
     roads: [[[23, 1], [23, 32]], [[10, 17], [35, 17]], [[10, 17], [10, 15]], [[35, 17], [35, 15]]],
     huts,
     props: [{ t: 'sign', x: 21, y: 18, text: [`『${PLACES.lamptown.ko}』<br>빛나는 버섯에 둘러싸인 마을.`] }],
-    npcs: [{ x: 27, y: 18, dir: 'down', char: 'priestess', script: 'lamp_guide' }],
+    npcs: [
+      { x: 18, y: 17, dir: 'down', char: 'priestess', script: 'town_incident',
+        id: 'fairy', who: '버섯지기',
+        lines: ['「버섯이 낮에도 빛나요. 무서울 때 그렇게 되거든요.」', '「그런데 북쪽 자락만 아예 꺼졌습니다.」', '「빛나다 못해 꺼진 거예요. 거기가 제일 가까운 쪽입니다.」'] },{ x: 27, y: 18, dir: 'down', char: 'priestess', script: 'lamp_guide' }],
     exits: EXITS.lamptown,
   });
   healHouse('lamp_heal', 'lamptown', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -858,7 +880,10 @@ MAPS.snowway = genMap({
     roads: [[[25, 1], [25, 36]], [[12, 19], [39, 19]], [[12, 19], [12, 16]], [[39, 19], [39, 16]]],
     huts,
     props: [{ t: 'sign', x: 23, y: 20, text: [`『${PLACES.snowtown.ko}』<br>${PLACES.snowtown.note}.`] }],
-    npcs: [{ x: 29, y: 20, dir: 'down', char: 'elder', script: 'snow_guide' }],
+    npcs: [
+      { x: 26, y: 19, dir: 'down', char: 'elder', script: 'town_incident',
+        id: 'rock', who: '탕지기',
+        lines: ['「온천이 식었소. 삼백 년 만에 처음이오.」', '「물길이 막힌 게 아니오. 땅이 더는 데우질 않는 거요.」', '「불을 빼앗긴 것 같다고들 하더군.」'] },{ x: 29, y: 20, dir: 'down', char: 'elder', script: 'snow_guide' }],
     exits: EXITS.snowtown,
   });
   healHouse('snow_heal', 'snowtown', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -924,7 +949,10 @@ MAPS.shadeway = genMap({
     roads: [[[23, 1], [23, 32]], [[10, 16], [35, 16]], [[10, 16], [10, 14]], [[35, 16], [35, 14]]],
     huts,
     props: [{ t: 'sign', x: 21, y: 17, text: [`『${PLACES.shade.ko}』<br>${PLACES.shade.note}.`] }],
-    npcs: [{ x: 27, y: 17, dir: 'down', char: 'villager', script: 'shade_guide' }],
+    npcs: [
+      { x: 18, y: 16, dir: 'down', char: 'kid', script: 'town_incident',
+        id: 'dark', who: '뒷골목 아이',
+        lines: ['「밤마다 수레가 지나가요. 왕도 사람들 거.」', '「덮개를 씌웠는데 삐져나온 걸 봤어요. 쇠로 만든 못 같은 거.」', '「엄청 커요. 내 키만 해요.」'] },{ x: 27, y: 17, dir: 'down', char: 'villager', script: 'shade_guide' }],
     exits: EXITS.shade,
   });
   healHouse('shade_heal', 'shade', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -1045,6 +1073,73 @@ MAPS.kingsway = genMap({
     ],
   });
 }
+
+/* ═══════════ 깊은 갱 아래층 ═══════════ */
+
+MAPS.deepmine2 = genMap({
+  place: 'deepmine2', w: SIZE.deepmine2[0], h: SIZE.deepmine2[1], seed: 301,
+  base: '.', border: 'R',
+  terrain: [
+    { t: 'rock', x: 4, y: 4, w: 12, h: 9 },
+    { t: 'rock', x: 22, y: 3, w: 13, h: 8 },
+    { t: 'rock', x: 38, y: 6, w: 9, h: 10 },
+    { t: 'rock', x: 5, y: 22, w: 13, h: 10 },
+    { t: 'rock', x: 28, y: 24, w: 15, h: 10 },
+    { t: 'water', x: 19, y: 16, w: 11, h: 7 },
+  ],
+  roads: [[[25, 1], [25, 14]], [[25, 24], [25, 36]], [[10, 20], [42, 20]]],
+  items: [
+    { x: 8, y: 14, id: 'hyperpotion', n: 2, flag: 'd2_potion' },
+    { x: 42, y: 30, id: 'ultra', n: 5, flag: 'd2_balls' },
+  ],
+  npcs: [
+    { x: 24, y: 8, dir: 'down', char: 'warrior', script: 'road_trainer',
+      flag: 'd2_t0', when: () => !flag('d2_t0'),
+      hello: '왕도 인부 — 「여긴 공의 작업장이다. 나가라!」',
+      trainer: { cls: '왕도 인부', name: '곡괭이', icon: '⛏️', prize: 1500,
+        quote: '덤벼라!', loseQuote: '…졌군.',
+        team: [{ dex: 838, lv: 28 }, { dex: 878, lv: 29 }] } },
+    { x: 26, y: 19, dir: 'left', char: 'miner', script: 'road_trainer',
+      flag: 'd2_t1', when: () => !flag('d2_t1'),
+      hello: '왕도 인부 — 「본 것은 잊어라. 그게 서로 편해.」',
+      trainer: { cls: '왕도 인부', name: '수레', icon: '⛏️', prize: 1600,
+        quote: '덤벼라!', loseQuote: '…졌군.',
+        team: [{ dex: 848, lv: 28 }, { dex: 95, lv: 30 }] } },
+    { x: 24, y: 28, dir: 'down', char: 'retainer', script: 'road_trainer',
+      flag: 'd2_t2', when: () => !flag('d2_t2'),
+      hello: '감독관 — 「공께서 맡기신 일이다. 방해하지 마라.」',
+      trainer: { cls: '감독관', name: '쇠뿔', icon: '🛠️', prize: 2400,
+        quote: '덤벼라!', loseQuote: '…졌군.',
+        team: [{ dex: 630, lv: 29 }, { dex: 453, lv: 29 }, { dex: 95, lv: 31 }] } },
+  ],
+  events: [
+    { x: 25, y: 24, script: 'deep2_scene', flag: 'deep2Scene' },
+  ],
+  encounterRate: 0.18,
+  exits: EXITS.deepmine2,
+});
+
+/* ═══════════ 선잠의 숲 안쪽 ═══════════ */
+
+MAPS.weald2 = genMap({
+  place: 'weald2', w: SIZE.weald2[0], h: SIZE.weald2[1], seed: 311,
+  terrain: [
+    { t: 'forest', x: 2, y: 2, w: 14, h: 12 },
+    { t: 'forest', x: 28, y: 3, w: 14, h: 12 },
+    { t: 'forest', x: 3, y: 22, w: 14, h: 11 },
+    { t: 'forest', x: 27, y: 23, w: 14, h: 10 },
+    { t: 'tall', x: 17, y: 6, w: 10, h: 9 },
+    { t: 'tall', x: 17, y: 22, w: 10, h: 10 },
+    { t: 'water', x: 18, y: 16, w: 9, h: 5 },
+  ],
+  roads: [[[22, 34], [22, 12]]],
+  items: [{ x: 6, y: 18, id: 'fullrestore', n: 1, flag: 'w2_potion' }],
+  events: [
+    { x: 22, y: 12, script: 'weald2_scene', flag: 'weald2Scene' },
+  ],
+  encounterRate: 0.19,
+  exits: EXITS.weald2,
+});
 
 /* ═══════════ 심연의 제단 ═══════════ */
 
