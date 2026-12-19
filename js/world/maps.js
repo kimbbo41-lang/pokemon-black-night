@@ -685,7 +685,16 @@ MAPS.riverway = genMap({
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
   roads: [[[21,13],[7,13]], [[21,33],[34,33]], [[21, 1], [21, 44]]],
-  events: [{ x: 1, w: 41, y: 20, script: 'father_trail', n: 3, flag: 'ftev3' }],
+  events: [
+  { x: 1, w: 41, y: 42, h: 1, script: 'road_gate',
+    need: 1, back: 'down', who: '길목지기 버들', sign: '물굽이 길',
+    when: () => G.badges.length < 1,
+    lines: [
+    '「거기 서시오. 물굽이 쪽은 못 보내오.」',
+    '「강이 사흘째 넘치고 있소. 발 디딜 자리가 없어.」',
+    '「증표를 하나라도 받은 사람이면 몰라도 — 수호자가 길을 아는 사람만 보내라 했소.」',
+    '「이삭 언덕의 들빛에게 먼저 가 보시오. 그쪽이 첫째요.」',
+    ] },{ x: 1, w: 41, y: 20, script: 'father_trail', n: 3, flag: 'ftev3' }],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.riverway.ko}』<br>↑ ${PLACES.bend.ko}`] }],
   npcs: [
     { x: 20, y: 9, dir: 'right', char: 'hunter', script: 'road_trainer',
@@ -756,7 +765,16 @@ MAPS.cliffway = genMap({
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
   roads: [[[21,14],[8,14]], [[21,38],[33,38]], [[21, 1], [21, 46]]],
-  events: [{ x: 1, w: 41, y: 26, script: 'father_trail', n: 4, flag: 'ftev4' }],
+  events: [
+  { x: 1, w: 41, y: 44, h: 1, script: 'road_gate',
+    need: 3, back: 'down', who: '벼랑길 파수 돌밑', sign: '벼랑길',
+    when: () => G.badges.length < 3,
+    lines: [
+    '「벼랑길은 셋째 증표부터요.」',
+    '「길이 좁아 바람이 사람을 떠밀어. 둘로는 어림없소.」',
+    '「…쇠부리 화덕에게 아직 안 갔지요? 셋째는 거기요.」',
+    '「왔던 길을 되짚어 가시오. 돌아가는 것도 길이오.」',
+    ] },{ x: 1, w: 41, y: 26, script: 'father_trail', n: 4, flag: 'ftev4' }],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.cliffway.ko}』<br>↑ ${PLACES.cliff.ko}`] }],
   items: [
     { x: 8, y: 14, id: 'revive', n: 2, flag: 'cw_s1' },
@@ -832,6 +850,16 @@ MAPS.lampway = genMap({
     { t: 'forest', x: 4, y: 26, w: 13, h: 10 },
   ],
   roads: [[[21,13],[7,13]], [[21,31],[33,31]], [[21, 1], [21, 42]]],
+  events: [
+    { x: 1, w: 41, y: 40, h: 1, script: 'road_gate',
+      need: 4, back: 'down', who: '등롱지기 그믐', sign: '등불 숲 길',
+      when: () => G.badges.length < 4,
+      lines: [
+      '「등롱 없이는 못 들어가오. 숲이 밤보다 어둡소.」',
+      '「등롱은 증표 넷을 보여야 내어 주라 했소. 내 뜻이 아니오.」',
+      '「버섯빛이 꺼진 뒤로 길을 잃은 사람이 여섯이오. 여섯 다 못 찾았소.」',
+      ] },
+  ],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.lampway.ko}』<br>↑ ${PLACES.glowwood.ko}`] }],
   items: [
     { x: 7, y: 13, id: 'fullrestore', n: 1, flag: 'lw_s1' },
@@ -921,7 +949,15 @@ MAPS.snowway = genMap({
     { t: 'tall', x: 4, y: 26, w: 14, h: 10 },
   ],
   roads: [[[21,12],[7,12]], [[21,35],[33,35]], [[21, 1], [21, 44]]],
-  events: [{ x: 1, w: 41, y: 24, script: 'father_trail', n: 5, flag: 'ftev5' }],
+  events: [
+  { x: 4, w: 1, y: 1, h: 45, script: 'road_gate',
+    need: 5, back: 'left', who: '눈재 파수 설목', sign: '눈재 길',
+    when: () => G.badges.length < 5,
+    lines: [
+    '「재를 넘겠다고? 올해 눈은 한 달 일찍 왔소.」',
+    '「허리까지 찹니다. 증표 다섯은 되는 사람이라야 보내오.」',
+    '「급한 건 알겠소만, 눈은 사람 사정을 안 봐주오.」',
+    ] },{ x: 1, w: 41, y: 24, script: 'father_trail', n: 5, flag: 'ftev5' }],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.snowway.ko}』<br>↑ ${PLACES.snowtown.ko}`] }],
   npcs: [
     { x: 33, y: 35, dir: 'down', char: 'elder', script: 'side_hermit' },
@@ -1011,7 +1047,15 @@ MAPS.shadeway = genMap({
     { t: 'tall', x: 4, y: 27, w: 13, h: 10 },
   ],
   roads: [[[21,12],[7,12]], [[33,23],[33,36]], [[21, 1], [21, 23]], [[21, 23], [40, 23]]],
-  events: [{ x: 1, w: 41, y: 16, script: 'father_trail', n: 6, flag: 'ftev6' }],
+  events: [
+  { x: 1, w: 41, y: 42, h: 1, script: 'road_gate',
+    need: 6, back: 'down', who: '그늘목 파수 재이', sign: '그늘 길',
+    when: () => G.badges.length < 6,
+    lines: [
+    '「그늘 골목으로 가는 길이오. 거기 사람들은 낯선 얼굴을 반기지 않소.」',
+    '「증표 여섯은 들고 가야 말이라도 섞어 주지.」',
+    '「…그만한 게 없으면 괜히 다치기만 하오.」',
+    ] },{ x: 1, w: 41, y: 16, script: 'father_trail', n: 6, flag: 'ftev6' }],
   props: [{ t: 'sign', x: 19, y: 22, text: [`『${PLACES.shadeway.ko}』<br>→ ${PLACES.shade.ko}`] }],
   npcs: [
       { x: 20, y: 19, dir: 'down', char: 'retainer', script: 'cain_meet', stage: 3 },
@@ -1095,6 +1139,16 @@ MAPS.shadeway = genMap({
     terrain: [{ t: 'rock', x: 1, y: 1, w: 52, h: 4 }, { t: 'rock', x: 1, y: 35, w: 52, h: 4 }],
     roads: [[[27, 1], [27, 38]], [[12, 19], [41, 19]], [[12, 19], [12, 16]], [[41, 19], [41, 16]], [[1, 20], [27, 20]]],
     huts,
+    events: [
+        { x: 4, w: 1, y: 1, h: 38, script: 'road_gate',
+          need: 7, back: 'left', who: '성채 문지기 쇠돌', sign: '용의 성채',
+          when: () => G.badges.length < 7,
+          lines: [
+          '「성채는 증표 일곱부터 열어 주오.」',
+          '「안쪽이 요즘 조용하지 않소. 밤마다 땅이 운다고들 하오.」',
+          '「일곱을 채워 오시오. 그때는 묻지 않고 열겠소.」',
+          ] },
+    ],
     props: [{ t: 'sign', x: 25, y: 20, text: [`『${PLACES.dragonkeep.ko}』<br>${PLACES.dragonkeep.note}.<br>성벽 아래로 내려가는 계단이 있다.`] }],
     npcs: [
       { x: 26, y: 37, dir: 'down', char: 'retainer', script: 'cain_errand',
@@ -1128,6 +1182,17 @@ MAPS.kingsway = genMap({
     { t: 'rock', x: 10, y: 42, w: 22, h: 6 },
   ],
   roads: [[[21,14],[7,14]], [[21,36],[34,36]], [[21, 1], [21, 48]]],
+  events: [
+    { x: 1, w: 41, y: 46, h: 1, script: 'road_gate',
+      need: 8, back: 'down', who: '왕도 길목 한서', sign: '왕도 가는 길',
+      when: () => G.badges.length < 8,
+      lines: [
+      '「왕도로 가시겠다고.」',
+      '「증표 여덟을 다 모은 사람만 들어갑니다. 그게 법이오.」',
+      '「…솔직히 말하면, 여덟을 모은 사람도 안 들어가는 게 나을 거요.」',
+      '「요새 그 안에서 나오는 수레가 하나도 비어 있지 않소.」',
+      ] },
+  ],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.kingsway.ko}』<br>↑ ${PLACES.capital.ko}<br>마지막 고개다.`] }],
   npcs: [
     { x: 20, y: 9, dir: 'right', char: 'warrior', script: 'road_trainer',
@@ -1331,30 +1396,50 @@ function validateMaps() {
 
       // 같은 칸을 두 사건이 나눠 갖지 않는지.
       // 겹치면 앞에 쌓인 것만 뜨고 뒤에 쌓인 것은 영영 안 뜼다.
+      // 띄끼리 십자로 엇갈리면 한 칸은 어차피 겹친다. 그건 탈이 아니다.
+      // 진짜 탈은 '닿는 칸이 하나도 남지 않아' 영영 안 뜼는 것이다.
+      let own = 0, hidBy = null;
       for (let y = ev.y; y < ev.y + eh; y++) {
         for (let x = ev.x; x < ev.x + ew; x++) {
           if (!pass(x, y)) continue;
           const k = x + ',' + y;
           const first = evSeen.get(k);
-          if (first && first !== ev.script) {
-            errs.push(`${id}: (${x},${y}) 에서 '${ev.script}' 가 '${first}' 에 가려 뜼지 않는다`);
-          } else if (!first) {
-            evSeen.set(k, ev.script);
-          }
+          if (!first) { evSeen.set(k, ev.script); own++; }
+          else if (first !== ev.script) hidBy = first;
+          else own++;
         }
+      }
+      if (!own && hidBy) {
+        errs.push(`${id}: 사건 '${ev.script}' 은 '${hidBy}' 에 온통 가려 영영 뜨지 않는다`);
       }
 
       // 띄로 깔은 사건(w 가 있는 것)은 걸어갈 수 있는 폭을 다 덮어야 한다.
       // 한 칸이라도 비면 그리로 비껴 지나가 중요한 장면을 통째로 못 본다.
-      if (ev.w) {
-        for (let y = ev.y; y < ev.y + eh; y++) {
-          const leak = [];
-          for (let x = 0; x < w; x++) {
-            if (x >= ev.x && x < ev.x + ew) continue;
-            if (pass(x, y)) leak.push(x);
+      if (ew > 1 || eh > 1) {
+        const mh = m.tiles.length;
+        if (ew >= eh) {
+          // 가로로 누운 띄 — 같은 줄에 더 걸어갈 칸이 있으면 새는 것
+          for (let y = ev.y; y < ev.y + eh; y++) {
+            const leak = [];
+            for (let x = 0; x < w; x++) {
+              if (x >= ev.x && x < ev.x + ew) continue;
+              if (pass(x, y)) leak.push(x);
+            }
+            if (leak.length) {
+              errs.push(`${id}: 사건 '${ev.script}' 를 y=${y} 의 x=${leak.join(',')} 로 비껴 갈 수 있다`);
+            }
           }
-          if (leak.length) {
-            errs.push(`${id}: 사건 '${ev.script}' 를 y=${y} 의 x=${leak.join(',')} 로 비껴 갈 수 있다`);
+        } else {
+          // 세로로 선 띄
+          for (let x = ev.x; x < ev.x + ew; x++) {
+            const leak = [];
+            for (let y = 0; y < mh; y++) {
+              if (y >= ev.y && y < ev.y + eh) continue;
+              if (pass(x, y)) leak.push(y);
+            }
+            if (leak.length) {
+              errs.push(`${id}: 사건 '${ev.script}' 를 x=${x} 의 y=${leak.join(',')} 로 비껴 갈 수 있다`);
+            }
           }
         }
       }

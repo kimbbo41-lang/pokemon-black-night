@@ -60,6 +60,7 @@ const W = {
   bump: 0,            // 벽에 부딪힌 연출
   lastMoveEnd: -9999, // 직전 한 칸이 끝난 시각 (이어 걷기 판정)
   scene: false,       // 연출로 걷는 중 (조우·워프를 멈춘다)
+  lastFrom: null,     // 직전 한 칸을 어디서 떼었는지
   lastTime: 0,
 };
 
@@ -477,6 +478,7 @@ function worldLoop(now) {
       const mv = W.moving;
       W.moving = null;
       W.lastMoveEnd = now;
+      W.lastFrom = { x: mv.fromX, y: mv.fromY };   // 길목을 어느 쪽에서 밟았는지
       G.x = mv.toX; G.y = mv.toY;
       onStepDone();
     }

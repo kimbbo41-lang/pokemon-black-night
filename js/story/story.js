@@ -918,6 +918,27 @@ const SCRIPTS = {
     saveGame();
   },
 
+  /* ───────── 길목 ─────────
+     아직 갈 수 없는 땅으로 넘어가지 못하게 막는다.
+     수호자의 증표가 곧 길을 다닐 수 있다는 표라서, 증표 수로 가른다.
+     돌아 나오는 길은 막지 않는다. */
+
+  async road_gate(ev) {
+    // 제한 구역 쪽에서 나오는 걸음이면 비켜 준다
+    const from = W.lastFrom;
+    if (from && ev.back && DIR_DELTA[ev.back]) {
+      const [bx, by] = DIR_DELTA[ev.back];
+      if ((from.x - G.x) * bx + (from.y - G.y) * by <= 0) return;
+    }
+
+    const have = G.badges.length;
+    await sayAll(ev.lines.map(l => `${ev.who}: ${l}`));
+    await say(`『${ev.sign}』 — 증표 ${ev.need} 개가 있어야 지나갈 수 있다. (지금 ${have}개)`);
+
+    // 왔던 쪽으로 두 칸 물린다
+    if (ev.back) await playerWalk([ev.back, ev.back], { ms: 110 });
+  },
+
   /* ───────── 곁길 끝 ───────── */
 
   async side_oldman() {
