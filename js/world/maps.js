@@ -357,7 +357,19 @@ MAPS.weald = genMap({
   ],
   roads: [[[23, 38], [23, 20]]],
   events: [
-    { x: 20, y: 33, script: 'father_trail', n: 1, flag: 'ftev1' },{ x: 23, y: 20, script: 'weald_howl', flag: 'wealdHowl' }],
+    { x: 1, w: 45, y: 33, script: 'father_trail', n: 1, flag: 'ftev1' },
+    { x: 1, w: 45, y: 20, script: 'weald_howl', flag: 'wealdHowl' },
+    // 울음소리를 들은 뒤, 앞서 간 이루를 따라잡는 자리
+    { x: 1, w: 45, y: 14, script: 'weald_howl2', flag: 'wealdHowl2',
+      when: () => flag('howlMoved') },
+  ],
+  npcs: [
+    // 같은 사람을 자리만 달리해 둘 둔다. 그래야 다시 켜도 서 있던 곳에 서 있다.
+    { x: 22, y: 19, dir: 'up', char: 'rival', script: 'rival_howl',
+      when: () => flag('wealdHowl') && !flag('howlMoved') },
+    { x: 22, y: 13, dir: 'up', char: 'rival', script: 'rival_howl',
+      when: () => flag('howlMoved') && !flag('wealdHowl2') },
+  ],
   encounterRate: 0.17,
   exits: EXITS.weald,
 });
@@ -488,7 +500,7 @@ MAPS.wilds = genMap({
       { x: 26, y: 20, dir: 'down', char: 'miner', script: 'town_incident',
         id: 'fire', who: '풀무지기',
         lines: ['「풀무를 밟아도 불이 자꾸 주저앉습니다.」', '「바람이 식은 게 아니라, 밑이 식은 겁니다.」', '「백 년 만에 처음이에요. 아버지도 이런 건 못 봤다 하시고.」'] },{ x: 31, y: 21, dir: 'down', char: 'miner', script: 'forge_guide' }],
-    events: [{ x: 27, y: 36, script: 'forge_arrive', flag: 'forgeArrive' }],
+    events: [{ x: 1, w: 53, y: 36, script: 'forge_arrive', flag: 'forgeArrive' }],
     exits: EXITS.forge,
   });
   healHouse('forge_heal', 'forge', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -516,6 +528,7 @@ MAPS.stoneway = genMap({
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
   roads: [[[21,10],[7,10]], [[32,23],[32,36]], [[21, 1], [21, 23]], [[21, 23], [40, 23]]],
+  events: [{ x: 1, w: 41, y: 14, script: 'father_trail', n: 2, flag: 'ftev2' }],
   props: [{ t: 'sign', x: 19, y: 22, text: [`『${PLACES.stoneway.ko}』<br>→ ${PLACES.deepmine.ko}`] }],
   items: [
     { x: 7, y: 10, id: 'superpotion', n: 1, flag: 'sw_s1' },
@@ -652,7 +665,7 @@ MAPS.barleyway = genMap({
       { x: 18, y: 18, dir: 'down', char: 'villager', script: 'town_incident',
         id: 'grass', who: '보리 농부',
         lines: ['「올해 보리가 반만 여물었어요.」', '「그런데 이상한 게 — 지상화 쪽 비탈만 그래요.」', '「땅 밑에 뭐가 지나가는 것 같달까요.」'] },{ x: 28, y: 19, dir: 'down', char: 'villager', script: 'eh_guide' }],
-    events: [{ x: 24, y: 21, script: 'geoglyph', flag: 'geoglyph' }],
+    events: [{ x: 1, w: 47, y: 21, script: 'geoglyph', flag: 'geoglyph' }],
     exits: EXITS.earhill,
   });
   healHouse('earhill_heal', 'earhill', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -672,6 +685,7 @@ MAPS.riverway = genMap({
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
   roads: [[[21,13],[7,13]], [[21,33],[34,33]], [[21, 1], [21, 44]]],
+  events: [{ x: 1, w: 41, y: 20, script: 'father_trail', n: 3, flag: 'ftev3' }],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.riverway.ko}』<br>↑ ${PLACES.bend.ko}`] }],
   npcs: [
     { x: 20, y: 9, dir: 'right', char: 'hunter', script: 'road_trainer',
@@ -742,6 +756,7 @@ MAPS.cliffway = genMap({
     { t: 'tall', x: 5, y: 26, w: 13, h: 10 },
   ],
   roads: [[[21,14],[8,14]], [[21,38],[33,38]], [[21, 1], [21, 46]]],
+  events: [{ x: 1, w: 41, y: 26, script: 'father_trail', n: 4, flag: 'ftev4' }],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.cliffway.ko}』<br>↑ ${PLACES.cliff.ko}`] }],
   items: [
     { x: 8, y: 14, id: 'revive', n: 2, flag: 'cw_s1' },
@@ -797,7 +812,7 @@ MAPS.cliffway = genMap({
       { x: 26, y: 17, dir: 'down', char: 'priestess', script: 'town_incident',
         id: 'fighting', who: '벽화 지킴이',
         lines: ['「벽화를 매일 닦습니다. 그래서 압니다.」', '「짐승들 발밑의 검은 부분이 — 넓어지고 있어요.」', '「칠한 게 번진 게 아닙니다. 돌 안에서 올라오는 겁니다.」'] },{ x: 28, y: 18, dir: 'down', char: 'villager', script: 'cliff_guide' }],
-    events: [{ x: 24, y: 20, script: 'mural', flag: 'mural' }],
+    events: [{ x: 1, w: 47, y: 20, script: 'mural', flag: 'mural' }],
     exits: EXITS.cliff,
   });
   healHouse('cliff_heal', 'cliff', ...(() => { const [x, y] = doorOf(huts[0]); return [x, y + 1]; })());
@@ -906,6 +921,7 @@ MAPS.snowway = genMap({
     { t: 'tall', x: 4, y: 26, w: 14, h: 10 },
   ],
   roads: [[[21,12],[7,12]], [[21,35],[33,35]], [[21, 1], [21, 44]]],
+  events: [{ x: 1, w: 41, y: 24, script: 'father_trail', n: 5, flag: 'ftev5' }],
   props: [{ t: 'sign', x: 19, y: 20, text: [`『${PLACES.snowway.ko}』<br>↑ ${PLACES.snowtown.ko}`] }],
   npcs: [
     { x: 33, y: 35, dir: 'down', char: 'elder', script: 'side_hermit' },
@@ -995,6 +1011,7 @@ MAPS.shadeway = genMap({
     { t: 'tall', x: 4, y: 27, w: 13, h: 10 },
   ],
   roads: [[[21,12],[7,12]], [[33,23],[33,36]], [[21, 1], [21, 23]], [[21, 23], [40, 23]]],
+  events: [{ x: 1, w: 41, y: 16, script: 'father_trail', n: 6, flag: 'ftev6' }],
   props: [{ t: 'sign', x: 19, y: 22, text: [`『${PLACES.shadeway.ko}』<br>→ ${PLACES.shade.ko}`] }],
   npcs: [
       { x: 20, y: 19, dir: 'down', char: 'retainer', script: 'cain_meet', stage: 3 },
@@ -1233,7 +1250,7 @@ MAPS.deepmine2 = genMap({
         team: [{ dex: 630, lv: 29 }, { dex: 453, lv: 29 }, { dex: 95, lv: 31 }] } },
   ],
   events: [
-    { x: 25, y: 24, script: 'deep2_scene', flag: 'deep2Scene' },
+    { x: 1, w: 49, y: 24, script: 'deep2_scene', flag: 'deep2Scene' },
   ],
   encounterRate: 0.18,
   exits: EXITS.deepmine2,
@@ -1255,7 +1272,7 @@ MAPS.weald2 = genMap({
   roads: [[[22, 34], [22, 12]]],
   items: [{ x: 6, y: 18, id: 'fullrestore', n: 1, flag: 'w2_potion' }],
   events: [
-    { x: 22, y: 12, script: 'weald2_scene', flag: 'weald2Scene' },
+    { x: 1, w: 43, y: 12, script: 'weald2_scene', flag: 'weald2Scene' },
   ],
   encounterRate: 0.19,
   exits: EXITS.weald2,
@@ -1275,11 +1292,7 @@ MAPS.abyss = genMap({
   ],
   roads: [[[42, 18], [22, 18]], [[22, 18], [22, 26]]],
   events: [
-    { x: 21, y: 26, script: 'father_trail', n: 6, flag: 'ftev6' },
-    { x: 20, y: 29, script: 'father_trail', n: 5, flag: 'ftev5' },
-    { x: 21, y: 26, script: 'father_trail', n: 4, flag: 'ftev4' },
-    { x: 20, y: 13, script: 'father_trail', n: 3, flag: 'ftev3' },
-    { x: 21, y: 24, script: 'father_trail', n: 2, flag: 'ftev2' },{ x: 22, y: 12, script: 'finale', flag: null }],
+    { x: 1, w: 43, y: 12, script: 'finale', flag: null }],
   exits: EXITS.abyss,
 });
 
@@ -1310,9 +1323,41 @@ function validateMaps() {
       if (!pass(it.x, it.y)) errs.push(`${id}: 아이템 (${it.x},${it.y}) 가 통행 불가`);
       if (!FIELD_ITEMS[it.id]) errs.push(`${id}: 알 수 없는 도구 '${it.id}'`);
     }
+    const evSeen = new Map();
     for (const ev of (m.events || [])) {
       if (!pass(ev.x, ev.y)) errs.push(`${id}: 이벤트 (${ev.x},${ev.y}) 가 통행 불가`);
       if (!SCRIPTS[ev.script]) errs.push(`${id}: 이벤트 스크립트 '${ev.script}' 없음`);
+      const ew = ev.w || 1, eh = ev.h || 1;
+
+      // 같은 칸을 두 사건이 나눠 갖지 않는지.
+      // 겹치면 앞에 쌓인 것만 뜨고 뒤에 쌓인 것은 영영 안 뜼다.
+      for (let y = ev.y; y < ev.y + eh; y++) {
+        for (let x = ev.x; x < ev.x + ew; x++) {
+          if (!pass(x, y)) continue;
+          const k = x + ',' + y;
+          const first = evSeen.get(k);
+          if (first && first !== ev.script) {
+            errs.push(`${id}: (${x},${y}) 에서 '${ev.script}' 가 '${first}' 에 가려 뜼지 않는다`);
+          } else if (!first) {
+            evSeen.set(k, ev.script);
+          }
+        }
+      }
+
+      // 띄로 깔은 사건(w 가 있는 것)은 걸어갈 수 있는 폭을 다 덮어야 한다.
+      // 한 칸이라도 비면 그리로 비껴 지나가 중요한 장면을 통째로 못 본다.
+      if (ev.w) {
+        for (let y = ev.y; y < ev.y + eh; y++) {
+          const leak = [];
+          for (let x = 0; x < w; x++) {
+            if (x >= ev.x && x < ev.x + ew) continue;
+            if (pass(x, y)) leak.push(x);
+          }
+          if (leak.length) {
+            errs.push(`${id}: 사건 '${ev.script}' 를 y=${y} 의 x=${leak.join(',')} 로 비껴 갈 수 있다`);
+          }
+        }
+      }
     }
     for (const e of (m.encounters || [])) {
       if (!DATA.species[String(e.dex)]) errs.push(`${id}: 조우표에 없는 종 #${e.dex}`);

@@ -59,6 +59,7 @@ const W = {
   turning: null,      // 제자리에서 도는 중
   bump: 0,            // 벽에 부딪힌 연출
   lastMoveEnd: -9999, // 직전 한 칸이 끝난 시각 (이어 걷기 판정)
+  scene: false,       // 연출로 걷는 중 (조우·워프를 멈춘다)
   lastTime: 0,
 };
 
@@ -84,7 +85,7 @@ function enterMap(id, x, y, dir) {
 
 /** 화면 크기에 맞는 보이는 칸 수 */
 /**
- * 가로로 누인 휴대전화처럼 '넓고 낮은' 화면인가.
+ * 가로로 누운 휴대전화처럼 '넓고 낮은' 화면인가.
  * 이럴 때는 세로로 쌓으면 화면에 들어가지 않으므로
  * 조작부를 업어 올려 캔버스 위에 띄운다.
  */
@@ -98,7 +99,7 @@ function pickViewport() {
   document.body.classList.toggle('overlay-pad', over);
 
   // 조작부가 화면 위로 올라가면 세로를 거의 다 쓸 수 있다
-  // 걸치의 안여백과 테두리도 세로를 먹는다. 그만큼 더 빼 둔다.
+  // 바깥 틀의 안여백과 테두리도 세로를 먹는다. 그만큼 더 빼 둔다.
   const reserve = over ? 36 : 330;
   const wrap = W.canvas && W.canvas.parentElement;
   const wrapW = wrap ? wrap.clientWidth : 0;
@@ -115,7 +116,7 @@ function pickViewport() {
  * 조작부를 화면 양끝까지 밀어붙인다.
  *
  * 몸·틀·걸치가 제각각 안여백을 먹고 있어서 몇 px 인지 미리 알 수 없다.
- * 그래서 당기기 전에 한 번 재고, 쟴 만큼 돌려받는다.
+ * 그래서 당기기 전에 한 번 재고, 잰 만큼 당긴다.
  */
 function pinTouchEdges() {
   const host = document.getElementById('touch');
@@ -139,11 +140,11 @@ function sizeCanvas() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W.canvas.width = VIEW_W * TILE * dpr;
   W.canvas.height = VIEW_H * TILE * dpr;
-  // 폭을 못 박지 않는다. 그래야 화면이 더 좀아도 CSS 가 줄여서 맞췰 준다.
+  // 폭을 못 박지 않는다. 그래야 화면이 더 좁아도 CSS 가 줄여서 맞춰 준다.
   W.canvas.style.width = '100%';
   W.canvas.style.height = 'auto';
   // 세로가 모자라면 폭도 같이 줄여야 비율이 유지된다.
-  // 비율을 고정한 채 높이만 깎으면 그림이 눈려버린다.
+  // 비율을 고정한 채 높이만 깎으면 그림이 눌려버린다.
   const wMax = Math.min(VIEW_W * TILE, Math.floor(W.availH * VIEW_W / VIEW_H));
   W.canvas.style.maxWidth = wMax + 'px';
   W.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -183,7 +184,7 @@ function startWorld() {
 const TOUCH = { id: null, ox: 0, oy: 0, dirs: [] };
 
 const STICK_DEAD = 14;   // 중립에서 이만큼은 밀어야 움직인다 (px)
-const STICK_R = 46;      // 혁이 따라갈 수 있는 반지름 (px)
+const STICK_R = 46;      // 혹이 따라갈 수 있는 반지름 (px)
 const CARD_BIAS = 12;    // 상하좌우를 대각선보다 넓게 친다 (°)
 const KEEP_BIAS = 8;     // 쥐고 있던 방향을 조금 더 붙잡는다 (°)
 
@@ -328,6 +329,105 @@ function setupTouch() {
   }
 }
 
+/* ===== 연출 =====
+   중요한 사건에서는 주인공을 그 자리에 세우고, 사람이 걸어가는 것을
+   눈으로 좇게 한다. 화면은 주인공을 따라가므로, 사람이 멀어지면
+   플레이어가 직접 따라 걸어야 한다. */
+
+/** 누르고 있던 키를 모두 놓은 것으로 친다 */
+function stopPlayer() {
+  W.held = {};
+  W.order = [];
+  W.run = false;
+  if (typeof TOUCH !== 'undefined') { TOUCH.id = null; TOUCH.dirs = []; }
+  const pad = document.getElementById('dpad');
+  if (pad) { pad.dataset.dir = ''; pad.classList.remove('on'); }
+  const runBtn = document.getElementById('btn-run-toggle');
+  if (runBtn) { runBtn.classList.remove('on'); runBtn.textContent = '달리기'; }
+}
+
+/**
+ * 다음 그림 한 장을 기다린다.
+ * 탭이 뒤로 가면 requestAnimationFrame 은 멈춘다.
+ * 그때 연술이 중간에서 얼어붙지 않게 시계도 같이 건다.
+ */
+function nextFrame() {
+  return new Promise(res => {
+    let done = false;
+    const fin = () => { if (!done) { done = true; res(); } };
+    requestAnimationFrame(fin);
+    setTimeout(fin, 50);
+  });
+}
+
+/**
+ * 주인공을 지정한 길로 걷게 한다 (조작 없이).
+ * @param dirs 'down' 같은 방향 목록. 'down down right' 처럼 글로 줘도 된다.
+ */
+async function playerWalk(dirs, opt) {
+  const list = typeof dirs === 'string' ? dirs.split(/\s+/).filter(Boolean) : dirs;
+  const ms = (opt && opt.ms) || WALK_MS;
+  const was = W.scene;
+  W.scene = true;
+  for (const dir of list) {
+    G.dir = dir;
+    const [dx, dy] = DIR_DELTA[dir] || [0, 0];
+    if (!passableAt(G.x + dx, G.y + dy)) { await sleep(ms); continue; }
+    W.moving = { fromX: G.x, fromY: G.y, toX: G.x + dx, toY: G.y + dy,
+                 t0: performance.now(), dur: ms };
+    // 루프가 돌고 있으면 루프가 끝낸다.
+    // 멈춰 있으면 여기서 직접 끝낸다 — 어느 쪽이든 한 번만 마무리된다.
+    while (W.moving && performance.now() - W.moving.t0 < W.moving.dur) await nextFrame();
+    if (W.moving) {
+      G.x = W.moving.toX; G.y = W.moving.toY;
+      W.lastMoveEnd = performance.now();
+      W.moving = null;
+      drawWorld();
+    }
+  }
+  W.scene = was;
+}
+
+/** 등장인물을 지정한 길로 걷게 한다 */
+async function npcWalk(npc, dirs, opt) {
+  if (!npc) return;
+  const list = typeof dirs === 'string' ? dirs.split(/\s+/).filter(Boolean) : dirs;
+  const ms = (opt && opt.ms) || WALK_MS;
+  if (!npc.home) npc.home = { x: npc.x, y: npc.y, dir: npc.dir };
+  for (const dir of list) {
+    npc.dir = dir;
+    const [dx, dy] = DIR_DELTA[dir] || [0, 0];
+    const t = tileAt(W.map, npc.x + dx, npc.y + dy);
+    if (!t || !t.pass) { await sleep(ms); continue; }
+    // 칸은 먼저 옮기고 그림만 뒤에서 따라오게 한다
+    npc.x += dx; npc.y += dy;
+    const t0 = performance.now();
+    for (;;) {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      npc.ox = -dx * TILE * (1 - k);
+      npc.oy = -dy * TILE * (1 - k);
+      if (k >= 1) break;
+      await nextFrame();
+      drawWorld();
+    }
+    npc.ox = 0; npc.oy = 0;
+  }
+}
+
+/** 걸어 나갔던 사람을 제자리로 되돌린다 (맵 데이터는 두고두고 남으므로) */
+function npcHome(npc) {
+  if (!npc || !npc.home) return;
+  npc.x = npc.home.x;
+  npc.y = npc.home.y;
+  npc.dir = npc.home.dir;
+  npc.ox = 0; npc.oy = 0;
+}
+
+/** 지금 맵에서 대본 이름으로 사람을 찾는다 */
+function npcByScript(script) {
+  return (W.map.npcs || []).find(n => n.script === script) || null;
+}
+
 /* ===== 입력 ===== */
 
 function worldInput(kind, e) {
@@ -456,6 +556,8 @@ function tryWalk(want, now) {
 }
 
 async function onStepDone() {
+  // 연출로 걷는 중에는 워프도 조우도 일어나지 않는다
+  if (W.scene) return;
   // 워프
   const wp = (W.map.warps || []).find(w => w.x === G.x && w.y === G.y);
   if (wp) {
@@ -463,9 +565,14 @@ async function onStepDone() {
     return;
   }
   // 이벤트 타일
-  const ev = (W.map.events || []).find(e => e.x === G.x && e.y === G.y && !e.done);
+  // 사건은 한 칸이 아니라 띠로 깔 수 있다 (w/h). 길이 두 칸 폭이라
+  // 한 칸짜리 사건은 옆으로 비껴 지나가 버린다.
+  const ev = (W.map.events || []).find(e => !e.done
+    && G.x >= e.x && G.x < e.x + (e.w || 1)
+    && G.y >= e.y && G.y < e.y + (e.h || 1));
   if (ev && (!ev.when || ev.when())) {
     W.busy = true;
+    stopPlayer();            // 누르고 있던 쪽으로 계속 걸어 나가지 않게
     await runEvent(ev);
     W.busy = false;
     return;
@@ -632,7 +739,7 @@ function drawWorld(now) {
   // NPC
   for (const n of (W.map.npcs || [])) {
     if (n.when && !n.when()) continue;
-    drawChar(ctx, (n.x - cx) * TILE, (n.y - cy) * TILE,
+    drawChar(ctx, (n.x - cx) * TILE + (n.ox || 0), (n.y - cy) * TILE + (n.oy || 0),
       n.face || n.dir || 'down', n.char || 'villager', { frame: W.frame });
   }
 

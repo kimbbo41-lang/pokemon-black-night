@@ -349,7 +349,46 @@ const SCRIPTS = {
     ]);
     sfx('select');
     setFlag('heardHowl');
+
+    // 이루가 그림자가 간 쪽으로 앞서 달려간다. 화면은 주인공을 따라가므로
+    // 플레이어가 직접 북쪽으로 걸어 따라잡아야 한다.
+    const iru = npcByScript('rival_howl');
+    if (iru) {
+      await sayAll([
+        `${CAST.rival.ko}: 「저쪽이야. 안개 걷히는 쪽!」`,
+        `${CAST.rival.ko}: 「놓치면 다시는 못 봐. 따라와!」`,
+      ]);
+      await npcWalk(iru, 'up up up up up up', { ms: 110 });
+      npcHome(iru);
+      setFlag('howlMoved');
+      await say('…이루가 안개 속으로 앞서 갔다. 북쪽이다.');
+    }
     saveGame();
+  },
+
+  /* 앞서 간 이루를 따라잡았을 때 */
+  async weald_howl2() {
+    await sayAll([
+      '안개가 조금 엷어진 자리에 이루가 쪼그려 앉아 있다.',
+      `${CAST.rival.ko}: 「늦었잖아. …이거 봐.」`,
+      '땅이 눌린 자국이 둘. 하나는 깊고 하나는 얕다.',
+      `${CAST.rival.ko}: 「무거운 쪽이 뭘 지고 있었던 거야. 아까 그 등에 진 거.」`,
+      `${CAST.rival.ko}: 「발자국이 북쪽으로만 나 있어. 들어온 자국이 없다고.」`,
+      '(…들어온 자국이 없다. 그럼 저것들은 줄곧 이 안에 있었다는 말이 된다.)',
+      `${CAST.rival.ko}: 「나 먼저 나가서 어른들한테 말할게. 너는 네 갈 길 가.」`,
+      `${CAST.rival.ko}: 「…조심해. 진짜로.」`,
+    ]);
+    sfx('select');
+    saveGame();
+  },
+
+  /* 말을 걸었을 때 (따라잡기 전·후) */
+  async rival_howl() {
+    if (!flag('howlMoved')) {
+      await say(`${CAST.rival.ko}: 「뭐 해! 저쪽이라니까!」`);
+      return;
+    }
+    await say(`${CAST.rival.ko}: 「발자국. 북쪽으로만 나 있어. 이상하지?」`);
   },
 
   /* ───────── 마을 안내 ───────── */
