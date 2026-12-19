@@ -83,12 +83,32 @@ function enterMap(id, x, y, dir) {
 }
 
 /** 화면 크기에 맞는 보이는 칸 수 */
+/**
+ * 가로로 누인 휴대전화처럼 '넓고 낮은' 화면인가.
+ * 이럴 때는 세로로 쌓으면 화면에 들어가지 않으므로
+ * 조작부를 업어 올려 캔버스 위에 띄운다.
+ */
+function wantsOverlay() {
+  return window.matchMedia('(orientation: landscape) and (max-height: 560px)').matches;
+}
+
 function pickViewport() {
-  // 테두리·여백을 빼고 남는 폭. 좁으면 보이는 칸을 줄여 타일이 작아지지 않게 한다.
-  const availW = Math.max(260, Math.min(window.innerWidth - 56, 820));
-  const availH = Math.max(240, window.innerHeight - 330);
+  // CSS 가 같은 판단을 따라올 수 있게 몸에 표시해 둔다
+  const over = wantsOverlay();
+  document.body.classList.toggle('overlay-pad', over);
+
+  // 조작부가 화면 위로 올라가면 세로를 거의 다 쓸 수 있다
+  // 걸치의 안여백과 테두리도 세로를 먹는다. 그만큼 더 빼 둔다.
+  const reserve = over ? 36 : 330;
+  const wrap = W.canvas && W.canvas.parentElement;
+  const wrapW = wrap ? wrap.clientWidth : 0;
+  const availW = Math.min(wrapW > 80 ? wrapW : window.innerWidth - 56, 820);
+  const availH = window.innerHeight - reserve;
+
   VIEW_W = Math.max(8, Math.min(22, Math.floor(availW / TILE)));
-  VIEW_H = Math.max(8, Math.min(14, Math.floor(availH / TILE)));
+  VIEW_H = Math.max(7, Math.min(14, Math.floor(availH / TILE)));
+  W.availH = Math.max(120, availH);
+  W.reserve = reserve;   // 검사에서 '다 들어가는지' 따져보려고 남긴다
 }
 
 function sizeCanvas() {
@@ -96,10 +116,13 @@ function sizeCanvas() {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   W.canvas.width = VIEW_W * TILE * dpr;
   W.canvas.height = VIEW_H * TILE * dpr;
-  // 폭을 못 박지 않는다. 그래야 화면이 더 좁아도 CSS 가 줄여서 맞춰 준다.
+  // 폭을 못 박지 않는다. 그래야 화면이 더 좀아도 CSS 가 줄여서 맞췰 준다.
   W.canvas.style.width = '100%';
   W.canvas.style.height = 'auto';
-  W.canvas.style.maxWidth = (VIEW_W * TILE) + 'px';
+  // 세로가 모자라면 폭도 같이 줄여야 비율이 유지된다.
+  // 비율을 고정한 채 높이만 깎으면 그림이 눈려버린다.
+  const wMax = Math.min(VIEW_W * TILE, Math.floor(W.availH * VIEW_W / VIEW_H));
+  W.canvas.style.maxWidth = wMax + 'px';
   W.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   W.ctx.imageSmoothingEnabled = false;
   if (W.map) drawWorld();

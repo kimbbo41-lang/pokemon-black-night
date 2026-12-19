@@ -578,3 +578,43 @@ html, body { max-width: 100%; overflow-x: hidden; }
 /* 게임 화면과 조작부에서는 끌어도 페이지가 밀리거나 확대되지 않는다 */
 #world-canvas { touch-action: none; }
 #touch, #dpad, #touch-btns button { touch-action: none; -webkit-tap-highlight-color: transparent; }
+
+/* ===== 가로로 눕힌 휴대폰 =====
+   세로가 모자라 캔버스·방향판·단추줄을 세로로 쌓을 수 없다.
+   조작부를 캔버스 위로 띄우고, 아래 단추줄은 B(메뉴)로 대신한다.
+   판단은 world.js 의 wantsOverlay() 가 하고, 몸의 overlay-pad 로 전해진다. */
+
+body.overlay-pad #app { max-width: 100%; padding: 4px 8px; }
+body.overlay-pad .world-bar,
+body.overlay-pad .keys,
+body.overlay-pad .credit { display: none; }
+body.overlay-pad #screen-world { position: relative; }
+
+body.overlay-pad #touch {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  margin: 0;
+  z-index: 30;
+  pointer-events: none;   /* 가운데 빈 곳은 아래 캔버스가 받는다 */
+}
+body.overlay-pad #dpad,
+body.overlay-pad #touch-btns { pointer-events: auto; }
+
+body.overlay-pad #dpad {
+  width: 118px;
+  height: 118px;
+  background: radial-gradient(circle at 50% 42%, rgba(43, 61, 84, .72), rgba(22, 38, 58, .72) 70%);
+}
+body.overlay-pad #dpad .hub { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+
+body.overlay-pad #touch-btns { grid-template-columns: repeat(2, 54px); gap: 8px; }
+body.overlay-pad #touch-btns button { width: 54px; height: 54px; font-size: 16px; }
+body.overlay-pad #touch-btns .run { font-size: 11px; }
+
+/* 대화 중에는 어차피 걸을 수 없으니 조작부가 대화창을 가리지 않게 비켜 준다 */
+body.overlay-pad:has(#dialog:not(.hidden)) #touch {
+  opacity: 0;
+  pointer-events: none;
+}
