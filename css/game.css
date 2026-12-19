@@ -439,8 +439,8 @@
 
 #dpad {
   position: relative;
-  width: 132px;
-  height: 132px;
+  width: 150px;
+  height: 150px;
   flex: none;
   border-radius: 50%;
   background: radial-gradient(circle at 50% 42%, #2b3d54, #16263a 70%);
@@ -461,14 +461,24 @@
 #dpad .w { left: 12px; }
 #dpad .e { right: 12px; }
 
+/* 혹은 엄지를 따라간다. 어디를 잡고 있는지 보여 주는 것만으로
+   밀고 있는 방향이 눈에 들어온다. */
 #dpad .hub {
   position: absolute;
   left: 50%; top: 50%;
-  width: 40px; height: 40px;
-  margin: -20px 0 0 -20px;
+  width: 46px; height: 46px;
+  margin: -23px 0 0 -23px;
   border-radius: 50%;
-  background: rgba(255, 203, 5, .14);
-  border: 1px solid rgba(255, 203, 5, .3);
+  background: rgba(255, 203, 5, .18);
+  border: 1px solid rgba(255, 203, 5, .34);
+  transition: transform .06s linear;
+}
+
+/* 잡고 있는 동안에는 혹이 바로 따라와야 한다 */
+#dpad.on .hub {
+  transition: none;
+  background: rgba(255, 203, 5, .3);
+  border-color: var(--accent);
 }
 
 /* 누르고 있는 쪽을 밝힌다 */
@@ -564,3 +574,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 #app { max-width: min(940px, 100%); }
 .world-wrap { max-width: 100%; }
 #touch { flex-wrap: wrap; justify-content: center; }
+
+/* 게임 화면과 조작부에서는 끌어도 페이지가 밀리거나 확대되지 않는다 */
+#world-canvas { touch-action: none; }
+#touch, #dpad, #touch-btns button { touch-action: none; -webkit-tap-highlight-color: transparent; }

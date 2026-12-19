@@ -131,6 +131,15 @@ function startWorld() {
 
 /* ===== 터치 조작 ===== */
 
+/* 추적 중인 엄지 하나. 다른 손가락(A·B 단추)이 끼어들지 않게
+   식별자로 잡아 둔다. */
+const TOUCH = { id: null, ox: 0, oy: 0, dirs: [] };
+
+const STICK_DEAD = 14;   // 중립에서 이만큼은 밀어야 움직인다 (px)
+const STICK_R = 46;      // 혁이 따라갈 수 있는 반지름 (px)
+const CARD_BIAS = 12;    // 상하좌우를 대각선보다 넓게 친다 (°)
+const KEEP_BIAS = 8;     // 쥐고 있던 방향을 조금 더 붙잡는다 (°)
+
 /** 방향판이 가리키는 방향들을 눌린 것으로 친다 */
 function setTouchDirs(dirs) {
   for (const d of ['up', 'down', 'left', 'right']) {
@@ -146,57 +155,121 @@ function setTouchDirs(dirs) {
   }
 }
 
+/**
+ * 엄지가 중립에서 밀려난 거리를 방향으로 옮긴다.
+ *
+ * 칸 단위로 걷는 게임이라 상하좌우가 주가 되어야 한다.
+ * 여덟 방향을 고르게 45°씩 나누면 엄지가 조금만 흔들려도
+ * 대각선으로 빠져 방향이 떨린다. 그래서 상하좌우에 57°,
+ * 대각선에 33°를 주고, 쥐고 있던 방향은 한 번 더 붙잡는다.
+ */
+function stickDirs(dx, dy, prev) {
+  if (Math.hypot(dx, dy) < STICK_DEAD) return [];
+  const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+  const SECT = [
+    [0, ['right']], [45, ['right', 'down']], [90, ['down']], [135, ['left', 'down']],
+    [180, ['left']], [225, ['left', 'up']], [270, ['up']], [315, ['right', 'up']],
+  ];
+  let best = [], score = Infinity;
+  for (const [deg, dirs] of SECT) {
+    let d = Math.abs(a - deg);
+    if (d > 180) d = 360 - d;
+    if (dirs.length === 1) d -= CARD_BIAS;
+    if (prev.length === dirs.length && dirs.every(x => prev.includes(x))) d -= KEEP_BIAS;
+    if (d < score) { score = d; best = dirs; }
+  }
+  return best;
+}
+
 function setupTouch() {
   const pad = document.getElementById('dpad');
   if (!pad) return;
+  // 두 번 매지 않는다. 같은 단추에 핸들러가 겹치면 한 번 누른 것이
+  // 두 번 입력된다.
+  if (pad.dataset.bound) return;
+  pad.dataset.bound = '1';
+  const hub = pad.querySelector('.hub');
 
-  const fromPoint = (t) => {
+  const place = (x, y) => { if (hub) hub.style.transform = `translate(${x}px, ${y}px)`; };
+  const mine = (e) => {
+    for (const t of e.changedTouches) if (t.identifier === TOUCH.id) return t;
+    return null;
+  };
+
+  // 엄지를 대는 곳이 중립이 된다. 작은 판을 정확히 누를
+  // 필요 없이, 대충 잡고 밀면 그 방향으로 간다.
+  pad.addEventListener('touchstart', (e) => {
+    if (TOUCH.id !== null) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    e.preventDefault();
     const r = pad.getBoundingClientRect();
-    const dx = t.clientX - (r.left + r.width / 2);
-    const dy = t.clientY - (r.top + r.height / 2);
-    const dist = Math.hypot(dx, dy);
-    if (dist < r.width * 0.18) return [];          // 가운데는 멈춤
-    // 8방향으로 나눈다. 대각선 구간에서는 두 방향을 함께 누른 것으로 본다.
-    const a = Math.atan2(dy, dx) * 180 / Math.PI;  // -180 ~ 180
-    const seg = Math.round(((a + 360) % 360) / 45) % 8;
-    return [['right'], ['right', 'down'], ['down'], ['left', 'down'],
-            ['left'], ['left', 'up'], ['up'], ['right', 'up']][seg];
-  };
+    TOUCH.id = t.identifier;
+    TOUCH.ox = t.clientX - r.left;
+    TOUCH.oy = t.clientY - r.top;
+    TOUCH.dirs = [];
+    pad.classList.add('on');
+    place(TOUCH.ox - r.width / 2, TOUCH.oy - r.height / 2);
+  }, { passive: false });
 
-  const move = (e) => {
-    if (!e.touches.length) return;
+  pad.addEventListener('touchmove', (e) => {
+    const t = mine(e);
+    if (!t) return;
     e.preventDefault();
-    const dirs = fromPoint(e.touches[0]);
-    setTouchDirs(dirs);
-    pad.dataset.dir = dirs.join('-');
-  };
-  const stop = (e) => {
+    const r = pad.getBoundingClientRect();
+    const dx = (t.clientX - r.left) - TOUCH.ox;
+    const dy = (t.clientY - r.top) - TOUCH.oy;
+    TOUCH.dirs = stickDirs(dx, dy, TOUCH.dirs);
+    setTouchDirs(TOUCH.dirs);
+    pad.dataset.dir = TOUCH.dirs.join('-');
+    const k = Math.min(1, STICK_R / (Math.hypot(dx, dy) || 1));
+    place(TOUCH.ox - r.width / 2 + dx * k, TOUCH.oy - r.height / 2 + dy * k);
+  }, { passive: false });
+
+  const lift = (e) => {
+    if (!mine(e)) return;
     e.preventDefault();
+    TOUCH.id = null;
+    TOUCH.dirs = [];
     setTouchDirs([]);
     pad.dataset.dir = '';
+    pad.classList.remove('on');
+    place(0, 0);
   };
+  pad.addEventListener('touchend', lift, { passive: false });
+  pad.addEventListener('touchcancel', lift, { passive: false });
 
-  pad.addEventListener('touchstart', move, { passive: false });
-  pad.addEventListener('touchmove', move, { passive: false });
-  pad.addEventListener('touchend', stop, { passive: false });
-  pad.addEventListener('touchcancel', stop, { passive: false });
-
+  // 단추는 한 번만 들어가야 한다.
+  // touchstart 뒤에 click 이 따라붙어 두 번씩 입력되던 것을 막는다.
   const bind = (id, kind) => {
     const b = document.getElementById(id);
     if (!b) return;
-    b.addEventListener('touchstart', (e) => { e.preventDefault(); sendInput(kind); }, { passive: false });
-    b.addEventListener('click', (e) => { e.preventDefault(); sendInput(kind); });
+    let last = 0;
+    b.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      last = Date.now();
+      sendInput(kind);
+    }, { passive: false });
+    b.addEventListener('click', () => {
+      if (Date.now() - last < 700) return;   // 방금 터치로 처리한 것
+      sendInput(kind);
+    });
   };
   bind('btn-a', 'confirm');
   bind('btn-b', 'cancel');
 
   const runBtn = document.getElementById('btn-run-toggle');
   if (runBtn) {
-    runBtn.addEventListener('click', () => {
+    const toggle = () => {
       W.run = !W.run;
       runBtn.classList.toggle('on', W.run);
       runBtn.textContent = W.run ? '달리기 ON' : '달리기';
-    });
+    };
+    let last = 0;
+    runBtn.addEventListener('touchstart', (e) => {
+      e.preventDefault(); last = Date.now(); toggle();
+    }, { passive: false });
+    runBtn.addEventListener('click', () => { if (Date.now() - last < 700) return; toggle(); });
   }
 
   // 터치 기기라면 조작부를 보여 준다
