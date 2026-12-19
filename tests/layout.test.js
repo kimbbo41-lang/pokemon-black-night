@@ -53,6 +53,32 @@
     }
     document.body.classList.remove('overlay-pad');
 
+    // 조작부가 틀 안쪽 끝에 붙어 있는가.
+    // 틀(#app) 은 overflow:hidden 이라 그 밖으로 나가면 잘린다.
+    // 가로로 누우면 틀 자체가 화면 끝까지 펼쳐져 틀 끝 = 화면 끝 이 된다.
+    document.getElementById('touch').classList.remove('hidden');
+    for (const over of [false, true]) {
+      document.body.classList.toggle('overlay-pad', over);
+      await new Promise(r => setTimeout(r, 80));
+      pinTouchEdges();
+      const app = document.getElementById('app');
+      const ar = app.getBoundingClientRect();
+      const cs = getComputedStyle(app);
+      const inL = ar.left + (parseFloat(cs.borderLeftWidth) || 0);
+      const inR = ar.right - (parseFloat(cs.borderRightWidth) || 0);
+      const dp = document.getElementById('dpad').getBoundingClientRect();
+      const bt = document.getElementById('touch-btns').getBoundingClientRect();
+      const tag = over ? '겹침' : '기본';
+      ok(dp.left - inL <= 8, `${tag}: 방향판이 틀 왼쪽 끝에서 ${Math.round(dp.left - inL)}px 떨어져 있다`);
+      ok(inR - bt.right <= 8, `${tag}: A·B 가 틀 오른쪽 끝에서 ${Math.round(inR - bt.right)}px 떨어져 있다`);
+      ok(dp.left >= inL - 1 && bt.right <= inR + 1, `${tag}: 조작부가 틀 밖으로 나가 잘린다`);
+      ok(dp.right < bt.left, `${tag}: 방향판과 단추가 겹친다`);
+      R.log.push(`${tag} 방향판 ←${Math.round(dp.left - inL)}px · 단추 ${Math.round(inR - bt.right)}px→`
+        + ` (틀 안쪽 폭 ${Math.round(inR - inL)})`);
+    }
+    document.body.classList.remove('overlay-pad');
+    document.getElementById('touch').classList.add('hidden');
+
     // 가로일 때 조작부를 올리는 표시가 붙는가
     stub(844, 390); sizeCanvas();
     ok(document.body.classList.contains('overlay-pad'), '가로인데 overlay-pad 가 안 붙었다');

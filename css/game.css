@@ -573,7 +573,6 @@
 html, body { max-width: 100%; overflow-x: hidden; }
 #app { max-width: min(940px, 100%); }
 .world-wrap { max-width: 100%; }
-#touch { flex-wrap: wrap; justify-content: center; }
 
 /* 게임 화면과 조작부에서는 끌어도 페이지가 밀리거나 확대되지 않는다 */
 #world-canvas { touch-action: none; }
@@ -617,4 +616,39 @@ body.overlay-pad #touch-btns .run { font-size: 11px; }
 body.overlay-pad:has(#dialog:not(.hidden)) #touch {
   opacity: 0;
   pointer-events: none;
+}
+
+/* ===== 조작부를 화면 끝으로 =====
+   엄지가 닿는 곳은 화면 양끝 아래쪽 모서리다.
+   방향판은 왼쪽 끝, A·B 는 오른쪽 끝에 붙인다.
+   바깥 틀의 안여백(.screen 의 18px) 밖으로 끌어낸다.
+   #app 이 overflow:hidden 이라 페이지가 옆으로 넘치지는 않는다. */
+#touch {
+  justify-content: space-between;
+  align-items: flex-end;
+  /* --touch-pull 은 world.js 의 pinTouchEdges() 가 재서 넣어 준다 */
+  margin-inline: calc(-1 * var(--touch-pull, 0px));
+  padding-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+}
+
+/* 가로로 누웠을 때도 마찬가지로 양끝에 붙인다 */
+/* 가로로 누우면 틀을 화면 끝까지 펼친다.
+   그래야 조작부를 양끝에 붙였을 때 틀에 잘리지 않는다. */
+body.overlay-pad { padding: 0; }
+body.overlay-pad #app {
+  padding: 4px 0;
+  border-left-width: 0;
+  border-right-width: 0;
+  border-radius: 0;
+}
+body.overlay-pad #touch {
+  left: calc(-1 * var(--touch-pull, 0px));
+  right: calc(-1 * var(--touch-pull, 0px));
+  bottom: 0;
+  margin: 0;
+  padding:
+    0
+    max(6px, env(safe-area-inset-right))
+    max(6px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-left));
 }

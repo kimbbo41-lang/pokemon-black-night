@@ -111,6 +111,29 @@ function pickViewport() {
   W.reserve = reserve;   // 검사에서 '다 들어가는지' 따져보려고 남긴다
 }
 
+/**
+ * 조작부를 화면 양끝까지 밀어붙인다.
+ *
+ * 몸·틀·걸치가 제각각 안여백을 먹고 있어서 몇 px 인지 미리 알 수 없다.
+ * 그래서 당기기 전에 한 번 재고, 쟴 만큼 돌려받는다.
+ */
+function pinTouchEdges() {
+  const host = document.getElementById('touch');
+  if (!host || host.classList.contains('hidden')) return;
+  const root = document.documentElement;
+  root.style.setProperty('--touch-pull', '0px');
+  // 틀(#app) 은 overflow:hidden 이다. 그 안쪽 모서리보다 더 당기면
+  // 조작부가 잘려 보이지 않게 된다. 거기까지만 당긴다.
+  const app = document.getElementById('app');
+  let edge = 0;
+  if (app) {
+    const ar = app.getBoundingClientRect();
+    edge = ar.left + (parseFloat(getComputedStyle(app).borderLeftWidth) || 0);
+  }
+  const left = host.getBoundingClientRect().left;
+  root.style.setProperty('--touch-pull', Math.max(0, Math.round(left - edge)) + 'px');
+}
+
 function sizeCanvas() {
   pickViewport();
   const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -125,6 +148,7 @@ function sizeCanvas() {
   W.canvas.style.maxWidth = wMax + 'px';
   W.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   W.ctx.imageSmoothingEnabled = false;
+  pinTouchEdges();
   if (W.map) drawWorld();
 }
 
@@ -298,7 +322,10 @@ function setupTouch() {
   // 터치 기기라면 조작부를 보여 준다
   const touchable = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
   const wrap = document.getElementById('touch');
-  if (wrap && touchable) wrap.classList.remove('hidden');
+  if (wrap && touchable) {
+    wrap.classList.remove('hidden');
+    pinTouchEdges();
+  }
 }
 
 /* ===== 입력 ===== */
